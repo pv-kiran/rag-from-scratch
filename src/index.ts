@@ -1,5 +1,6 @@
 import path from "node:path";
 import { loadMarkdownFiles } from "./document-loader.js";
+import { splitOversizedDocuments } from "./recursive-splitter.js";
 import { splitDocumentsByHeading } from "./document-splitter.js";
 import { toDocuments } from "./document-transformer.js";
 
@@ -9,10 +10,12 @@ const previewLength = 200;
 try {
   const files = await loadMarkdownFiles(docsDir);
   const documents = toDocuments(files);
-  const chunks = splitDocumentsByHeading(documents);
+  const headingChunks = splitDocumentsByHeading(documents);
+  const chunks = await splitOversizedDocuments(headingChunks);
 
   console.log(`Loaded ${files.length} file(s) and created ${documents.length} LangChain Document(s) from ${docsDir}.`);
-  console.log(`Created ${chunks.length} heading chunk(s).`);
+  console.log(`Created ${headingChunks.length} heading chunk(s).`);
+  console.log(`Created ${chunks.length} final chunk(s) using chunkSize 1000 and chunkOverlap 150.`);
 
   if (chunks.length === 0) {
     console.log("No chunks to inspect.");

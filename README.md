@@ -26,6 +26,10 @@ Chunking divides large Documents into smaller text sections for later retrieval.
 
 On the local Tailwind dataset, 56 Documents produce 563 chunks; 215 chunks exceed 1,000 characters and the largest is 44,542 characters. Tests also verify exact content reconstruction for every dataset Document.
 
+## Phase 3C: Hybrid Recursive Chunking
+
+Hybrid chunking keeps heading-based sections intact when they fit and recursively splits only oversized sections. LangChain's `RecursiveCharacterTextSplitter` prefers paragraph breaks, then line breaks, spaces and characters. Each final Document retains its source, title, heading path and original section index, plus zero-based `partIndex` and `partCount`. A 1,000-character limit and 150-character overlap are configurable defaults. On the local corpus, 56 Documents become 563 heading chunks, of which 215 require splitting, producing 1,246 final chunks (0 over the limit). Recursive output totals 691,147 characters versus 663,456 before splitting. Small sections pass through exactly; recursive splitting trims some boundary whitespace and its measured adjacent suffix/prefix overlap varies (0–148 characters; 343 of 683 part pairs had no exact boundary match). Adjacent parts therefore should not be concatenated as exact source reconstruction. MDX components and fenced examples remain raw text, and long code blocks may be divided.
+
 ## Agentic Development
 
 Agentic development uses an AI coding agent to carry out bounded tasks. Inputs are a goal, project instructions, and review criteria; outputs are proposed code or documentation changes and verification results. Keep work within the approved phase, inspect the diff, and let a person review before committing.

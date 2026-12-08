@@ -26,7 +26,7 @@ After implementation:
 
 ## Human-owned tasks
 The developer owns the prompt, Zod schema and retrieval evaluation.
-Only for the explicitly approved Phase 3B task, Codex is authorized to implement the specified Markdown ATX heading-based splitter. This temporary delegation ends when Phase 3B is reviewed and complete; it does not authorize other splitting designs or Phase 3C.
+For the explicitly approved Phase 3C task only, Codex is temporarily authorized to implement the specified recursive character splitting stage after heading-based splitting. This delegation ends when Phase 3C is reviewed and complete; it does not authorize Phase 3D or other future work.
 
 
 ## Documentation and Version Control
