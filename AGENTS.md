@@ -25,8 +25,8 @@ After implementation:
 - Report errors and limitations.
 
 ## Human-owned tasks
-The developer will design the heading-based text splitter, prompt, Zod schema and retrieval evaluation.
-Do not implement these without explicit approval.
+The developer owns the prompt, Zod schema and retrieval evaluation.
+Only for the explicitly approved Phase 3B task, Codex is authorized to implement the specified Markdown ATX heading-based splitter. This temporary delegation ends when Phase 3B is reviewed and complete; it does not authorize other splitting designs or Phase 3C.
 
 
 ## Documentation and Version Control

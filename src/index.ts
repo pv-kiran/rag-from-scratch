@@ -1,5 +1,6 @@
 import path from "node:path";
 import { loadMarkdownFiles } from "./document-loader.js";
+import { splitDocumentsByHeading } from "./document-splitter.js";
 import { toDocuments } from "./document-transformer.js";
 
 const docsDir = path.resolve(process.argv[2] ?? "docs");
@@ -8,18 +9,20 @@ const previewLength = 200;
 try {
   const files = await loadMarkdownFiles(docsDir);
   const documents = toDocuments(files);
+  const chunks = splitDocumentsByHeading(documents);
 
-  console.log(`Loaded ${documents.length} LangChain Document(s) from ${docsDir}.`);
+  console.log(`Loaded ${files.length} file(s) and created ${documents.length} LangChain Document(s) from ${docsDir}.`);
+  console.log(`Created ${chunks.length} heading chunk(s).`);
 
-  if (documents.length === 0) {
-    console.log("No Documents to inspect.");
+  if (chunks.length === 0) {
+    console.log("No chunks to inspect.");
   } else {
-    const firstDocument = documents[0];
-    const preview = firstDocument.pageContent.slice(0, previewLength);
-    const ellipsis = firstDocument.pageContent.length > previewLength ? "..." : "";
+    const firstChunk = chunks[0];
+    const preview = firstChunk.pageContent.slice(0, previewLength);
+    const ellipsis = firstChunk.pageContent.length > previewLength ? "..." : "";
 
-    console.log("First Document metadata:", JSON.stringify(firstDocument.metadata));
-    console.log("First Document content preview:", `${preview}${ellipsis}`);
+    console.log("First chunk metadata:", JSON.stringify(firstChunk.metadata));
+    console.log("First chunk content preview:", `${preview}${ellipsis}`);
   }
 } catch (error) {
   if (isMissingDirectoryError(error)) {

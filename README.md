@@ -20,6 +20,12 @@ This phase converts each `LoadedFile` into a LangChain `Document`. The input is 
 
 Dataset preparation selects source documents for later processing. Its input is a focused list of pages from one upstream snapshot; its output is a local MDX corpus and a manifest recording the source, version, commit, selection, count, and license note. Pinning a commit makes the dataset reproducible. The Tailwind documentation is not open-source licensed, so the corpus stays local and Git-ignored for this educational project. Raw MDX retains app-specific imports, JSX components, and code examples that later chunking must account for.
 
+## Phase 3B: Heading-Based Chunking
+
+Chunking divides large Documents into smaller text sections for later retrieval. This phase splits at Markdown ATX headings outside backtick and tilde code fences. A heading stack builds each chunk's `headingPath`; chunks preserve source metadata and exact content, and add a per-document `chunkIndex`. The custom splitter does not impose size limits or overlap, so long sections can remain large and raw MDX/JSX can add retrieval noise.
+
+On the local Tailwind dataset, 56 Documents produce 563 chunks; 215 chunks exceed 1,000 characters and the largest is 44,542 characters. Tests also verify exact content reconstruction for every dataset Document.
+
 ## Agentic Development
 
 Agentic development uses an AI coding agent to carry out bounded tasks. Inputs are a goal, project instructions, and review criteria; outputs are proposed code or documentation changes and verification results. Keep work within the approved phase, inspect the diff, and let a person review before committing.
@@ -29,7 +35,10 @@ Agentic development uses an AI coding agent to carry out bounded tasks. Inputs a
 ```bash
 npm install
 npm run build
+npm test
 npm run dev
 ```
 
 Pass a different documentation directory to the CLI with `npm run dev -- path/to/docs`.
+
+`npm test` uses Node's built-in test runner with `--test-isolation=none` because the default runner's worker-process spawn is blocked by this sandbox (`EPERM`).
