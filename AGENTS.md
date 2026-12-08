@@ -26,7 +26,7 @@ After implementation:
 
 ## Human-owned tasks
 The developer owns the prompt, Zod schema and retrieval evaluation.
-For the explicitly approved Phase 3D task only, Codex is temporarily authorized to implement a lightweight chunking experiment runner and its metric calculations using the existing ingestion and splitting functions. This delegation ends when Phase 3D is reviewed and complete; it does not authorize embeddings, retrieval or later phases.
+For the explicitly approved Phase 4A task only, Codex is temporarily authorized to implement a sample-only Google Gemini embedding experiment and its focused tests. This delegation ends when Phase 4A is reviewed and complete; it does not authorize embedding the documentation corpus, retrieval or later phases.
 
 
 ## Documentation and Version Control

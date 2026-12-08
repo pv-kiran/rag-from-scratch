@@ -45,6 +45,25 @@ Larger size settings produced fewer, longer chunks. Comparing B with D isolates 
 
 All four configurations stayed within their size limits. The heuristic flagged 978, 573, 353 and 549 fragmented-code/MDX candidates for A through D; these counts help select examples for manual review, not score content quality. A one-character `}` part also remained in the largest reference section.
 
+## Phase 4A: Embeddings
+
+An embedding model maps each text input to a numerical vector. Unlike a generative language model, it represents text rather than writing an answer. LangChain's provider integration exposes `embedDocuments()` for a list of source texts and `embedQuery()` for one query; this experiment uses Google's `RETRIEVAL_DOCUMENT` and `RETRIEVAL_QUERY` tasks with `gemini-embedding-001` and 3,072 dimensions. Vector dimensions give the vector's length, and magnitude is its Euclidean norm.
+
+Configure `GOOGLE_API_KEY` in a local `.env` file (never commit it). `.env.example` shows the empty setting. Run `npm run experiment:embeddings` to embed only five built-in sample texts and one query. Tests use local vectors and do not call the API.
+
+One live run returned five document vectors for five texts and one query vector, each with 3,072 finite values and consistent dimensions. All six magnitudes were approximately 1 (reported as 1.000000). For unit-length vectors, cosine similarity equals their dot product; this phase does not calculate similarity. Document embedding took 2,504.83 ms and query embedding took 475.08 ms in this single run; these are observations, not general performance guarantees. The first eight values were:
+
+| Input | First eight vector values |
+| --- | --- |
+| Tailwind CSS grid layout | `[-0.018446906, -0.002705746, -0.014912554, -0.09322369, -0.004701685, 0.013854688, -0.005838401, -0.004203882]` |
+| Create three equal columns | `[-0.013737525, 0.0012083224, 0.0139137, -0.058733277, -0.0026888077, 0.010330701, 0.020900862, -0.0033801848]` |
+| Change the font size | `[0.0164718, -0.013440909, 0.008508129, -0.0707843, -0.011066004, 0.0189921, -0.008148812, 0.013630214]` |
+| Use responsive breakpoints | `[0.00076260685, -0.0028349904, -0.005688152, -0.089751594, 0.0050018188, 0.014408049, 0.00087308086, -0.009435887]` |
+| Center elements using flexbox | `[-0.010776848, -0.008470254, 0.006702442, -0.07502499, 0.0054757884, 0.021714713, 0.007541456, -0.019961454]` |
+| How can I arrange elements in columns? | `[-0.007888706, -0.009205813, 0.017365409, -0.05755307, -0.015319826, 0.020857172, -0.017886864, -0.0047483486]` |
+
+These values are provider outputs from one run; this phase does not compare semantic similarity or evaluate retrieval quality.
+
 ## Agentic Development
 
 Agentic development uses an AI coding agent to carry out bounded tasks. Inputs are a goal, project instructions, and review criteria; outputs are proposed code or documentation changes and verification results. Keep work within the approved phase, inspect the diff, and let a person review before committing.

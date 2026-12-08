@@ -7,14 +7,16 @@
     "build": "tsc",
     "test": "npm run build && node --test --test-isolation=none",
     "dev": "npm run build && node dist/index.js",
-    "experiment": "npm run build && node dist/experiments/chunking-experiment.js"
+    "experiment": "npm run build && node dist/experiments/chunking-experiment.js",
+    "experiment:embeddings": "npm run build && node --env-file-if-exists=.env dist/experiments/embedding-experiment.js"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
     "typescript": "^5.7.2"
   },
   "dependencies": {
-    "@langchain/core": "^1.5.2",
+    "@langchain/core": "^1.5.3",
+    "@langchain/google-genai": "^2.3.9",
     "@langchain/textsplitters": "^1.0.2"
   }
 }
