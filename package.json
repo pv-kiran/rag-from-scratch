@@ -8,7 +8,8 @@
     "test": "npm run build && node --test --test-isolation=none",
     "dev": "npm run build && node dist/index.js",
     "experiment": "npm run build && node dist/experiments/chunking-experiment.js",
-    "experiment:embeddings": "npm run build && node --env-file-if-exists=.env dist/experiments/embedding-experiment.js"
+    "experiment:embeddings": "npm run build && node --env-file-if-exists=.env dist/experiments/embedding-experiment.js",
+    "experiment:similarity": "npm run build && node --env-file-if-exists=.env dist/experiments/similarity-experiment.js"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

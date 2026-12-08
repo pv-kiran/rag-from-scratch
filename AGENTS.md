@@ -26,7 +26,7 @@ After implementation:
 
 ## Human-owned tasks
 The developer owns the prompt, Zod schema and retrieval evaluation.
-For the explicitly approved Phase 4A task only, Codex is temporarily authorized to implement a sample-only Google Gemini embedding experiment and its focused tests. This delegation ends when Phase 4A is reviewed and complete; it does not authorize embedding the documentation corpus, retrieval or later phases.
+For the explicitly approved Phase 4B task only, Codex is temporarily authorized to implement pure vector similarity utilities, brute-force ranking and the sample-only similarity experiment with focused tests. This delegation ends when Phase 4B is reviewed and complete; it does not authorize full-corpus embeddings, vector storage, answer generation or later phases.
 
 
 ## Documentation and Version Control

@@ -64,6 +64,23 @@ One live run returned five document vectors for five texts and one query vector,
 
 These values are provider outputs from one run; this phase does not compare semantic similarity or evaluate retrieval quality.
 
+## Phase 4B: Similarity and Brute-Force Search
+
+The dot product combines corresponding vector components; its value depends on vector magnitudes. Cosine similarity divides the dot product by both vector magnitudes, so it compares direction and supports vectors that are not normalized. For unit-length vectors, cosine similarity equals the dot product. Euclidean distance measures straight-line distance and ranks closer vectors first. These metrics require compatible vector dimensions; cosine similarity is undefined for a zero vector.
+
+Top-K search scores each query against every document vector, sorts the scores, and returns the first K results. This brute-force approach is useful for a small dataset, while its work grows with the number of documents and vector dimensions. Similarity scores are not probabilities or answer-quality estimates. An unrelated query still receives a ranking; this experiment does not use a threshold to detect out-of-domain questions.
+
+Run `npm run experiment:similarity` to generate the five document embeddings once and reuse them for four query embeddings. Automated tests use local vectors only. In one live run, document embedding took 1,000.15 ms. All three metric rankings agreed for every query, and no score pairs fell within the 1e-9 near-tie tolerance. The near-unit vectors measured in Phase 4A explain the cosine/dot agreement; their maximum score difference here was 3.430e-8.
+
+| Query | Top-1 | Top-3 | Ranking (cosine, dot, Euclidean) | Query embed / local rank (ms) | Max cosine-dot difference |
+| --- | --- | --- | --- | ---: | ---: |
+| Columns | Create three equal columns | Create three equal columns; Center elements using flexbox; Tailwind CSS grid layout | 2 > 5 > 1 > 4 > 3 | 458.88 / 3.04 | 2.548e-8 |
+| Text size | Change the font size | Change the font size; Use responsive breakpoints; Create three equal columns | 3 > 4 > 2 > 5 > 1 | 443.79 / 1.90 | 3.139e-8 |
+| Mobile layouts | Use responsive breakpoints | Use responsive breakpoints; Tailwind CSS grid layout; Change the font size | 4 > 1 > 3 > 2 > 5 | 425.43 / 2.74 | 3.430e-8 |
+| Japan capital | Change the font size | Change the font size; Use responsive breakpoints; Center elements using flexbox | 3 > 4 > 5 > 2 > 1 | 474.37 / 2.36 | 2.234e-8 |
+
+The first three queries ranked the expected sample text first. None of the five samples answers the Japan question, but brute-force search still returns a ranked list. Similarity scores are not probabilities or guarantees of answer correctness. One small experiment cannot establish a reliable relevance threshold, and this experiment uses none. The measured API and local times are from a single run, not performance guarantees.
+
 ## Agentic Development
 
 Agentic development uses an AI coding agent to carry out bounded tasks. Inputs are a goal, project instructions, and review criteria; outputs are proposed code or documentation changes and verification results. Keep work within the approved phase, inspect the diff, and let a person review before committing.
