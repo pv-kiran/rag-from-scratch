@@ -6,7 +6,8 @@
   "scripts": {
     "build": "tsc",
     "test": "npm run build && node --test --test-isolation=none",
-    "dev": "npm run build && node dist/index.js"
+    "dev": "npm run build && node dist/index.js",
+    "experiment": "npm run build && node dist/experiments/chunking-experiment.js"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

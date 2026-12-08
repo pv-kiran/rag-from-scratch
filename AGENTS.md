@@ -26,7 +26,7 @@ After implementation:
 
 ## Human-owned tasks
 The developer owns the prompt, Zod schema and retrieval evaluation.
-For the explicitly approved Phase 3C task only, Codex is temporarily authorized to implement the specified recursive character splitting stage after heading-based splitting. This delegation ends when Phase 3C is reviewed and complete; it does not authorize Phase 3D or other future work.
+For the explicitly approved Phase 3D task only, Codex is temporarily authorized to implement a lightweight chunking experiment runner and its metric calculations using the existing ingestion and splitting functions. This delegation ends when Phase 3D is reviewed and complete; it does not authorize embeddings, retrieval or later phases.
 
 
 ## Documentation and Version Control

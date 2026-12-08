@@ -30,6 +30,21 @@ On the local Tailwind dataset, 56 Documents produce 563 chunks; 215 chunks excee
 
 Hybrid chunking keeps heading-based sections intact when they fit and recursively splits only oversized sections. LangChain's `RecursiveCharacterTextSplitter` prefers paragraph breaks, then line breaks, spaces and characters. Each final Document retains its source, title, heading path and original section index, plus zero-based `partIndex` and `partCount`. A 1,000-character limit and 150-character overlap are configurable defaults. On the local corpus, 56 Documents become 563 heading chunks, of which 215 require splitting, producing 1,246 final chunks (0 over the limit). Recursive output totals 691,147 characters versus 663,456 before splitting. Small sections pass through exactly; recursive splitting trims some boundary whitespace and its measured adjacent suffix/prefix overlap varies (0–148 characters; 343 of 683 part pairs had no exact boundary match). Adjacent parts therefore should not be concatenated as exact source reconstruction. MDX components and fenced examples remain raw text, and long code blocks may be divided.
 
+## Phase 3D: Chunking Experiments
+
+Controlled experiments reuse the same Documents and heading sections while changing chunk size or overlap. The table compares observed character-based output; it does not measure retrieval accuracy.
+
+| Config | Size / overlap | Sections split | Final chunks | Average / median length | Output chars (net change) | Avg. exact boundary match | Pairs with no match |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A | 500 / 75 | 324 | 2,122 | 321.18 / 378.5 | 681,537 (+18,081) | 14.93 | 945 / 1,559 (60.62%) |
+| B | 1,000 / 150 | 215 | 1,246 | 554.69 / 554.5 | 691,147 (+27,691) | 42.44 | 343 / 683 (50.22%) |
+| C | 1,500 / 225 | 115 | 950 | 730.06 / 662.5 | 693,558 (+30,102) | 79.54 | 183 / 387 (47.29%) |
+| D | 1,000 / 0 | 215 | 1,214 | 543.12 / 542.5 | 659,351 (-4,105) | 0.04 | 647 / 651 (99.39%) |
+
+Larger size settings produced fewer, longer chunks. Comparing B with D isolates overlap at the same size: B produced 32 more chunks and 31,796 more output characters. Boundary matches are longest exact suffix/prefix strings in adjacent parts, averaged with zero matches included; they do not prove shared source offsets. D had four such matches despite zero configured overlap, which can happen coincidentally. Heading-only and fragmented-code counts are heuristics; the experiment flagged 63 heading-only chunks in each configuration and many possible fragmented MDX/code chunks. These measurements support inspection of chunking trade-offs, not a choice of best retrieval configuration.
+
+All four configurations stayed within their size limits. The heuristic flagged 978, 573, 353 and 549 fragmented-code/MDX candidates for A through D; these counts help select examples for manual review, not score content quality. A one-character `}` part also remained in the largest reference section.
+
 ## Agentic Development
 
 Agentic development uses an AI coding agent to carry out bounded tasks. Inputs are a goal, project instructions, and review criteria; outputs are proposed code or documentation changes and verification results. Keep work within the approved phase, inspect the diff, and let a person review before committing.
@@ -44,5 +59,7 @@ npm run dev
 ```
 
 Pass a different documentation directory to the CLI with `npm run dev -- path/to/docs`.
+
+Run the four chunking experiments with `npm run experiment -- docs/tailwind-v4`; pass another directory after `--` to inspect a custom corpus.
 
 `npm test` uses Node's built-in test runner with `--test-isolation=none` because the default runner's worker-process spawn is blocked by this sandbox (`EPERM`).
