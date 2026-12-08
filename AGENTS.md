@@ -1,0 +1,47 @@
+# Project: Ask the Docs
+
+## Goal
+Build a RAG application while learning LangChain.js and AI engineering.
+
+## Development rules
+- Use TypeScript and Node.js.
+- Implement only the currently requested feature.
+- Do not implement future phases without approval.
+- Keep the code simple, readable and modular.
+- Avoid unnecessary abstractions and dependencies.
+- Use official documentation for library APIs.
+- Never hardcode API keys or secrets.
+
+## Learning workflow
+Before implementation:
+- Explain the concept and the problem it solves.
+- Explain the expected input and output.
+- Describe the implementation plan.
+
+After implementation:
+- Explain the important code and design decisions.
+- Explain any new dependencies.
+- Provide commands to run and verify the feature.
+- Report errors and limitations.
+
+## Human-owned tasks
+The developer will design the heading-based text splitter, prompt, Zod schema and retrieval evaluation.
+Do not implement these without explicit approval.
+
+
+## Documentation and Version Control
+
+After completing each development phase:
+
+- Update README.md with the important concepts introduced in that phase.
+- Keep documentation concise and suitable for future revision.
+- Explain what the concept is, why it is needed, its inputs and outputs, and its key takeaways.
+- Do not include lengthy implementation explanations, prompt history or debugging logs.
+- Preserve existing learning notes.
+- Do not document unimplemented features as completed.
+- Run the relevant tests and verification commands.
+- Review Git changes and suggest a meaningful commit message.
+- Do not commit until the developer explicitly approves the changes.
+- Never commit secrets, API keys, environment files containing secrets or node_modules.
+- Review untracked files as well as tracked diffs before requesting commit approval.
+- Keep generated output and temporary verification fixtures out of version control.
