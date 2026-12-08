@@ -1,22 +1,31 @@
 # Ask the Docs
 
-## Phase 1: document ingestion
+## RAG
 
-Document ingestion reads source files and makes their text available to later RAG steps. It solves the first data preparation problem: gathering a consistent set of source documents from a directory.
+Retrieval-augmented generation (RAG) gives a language model relevant source material when answering a question. Its inputs are a question and retrieved context; its output is an answer grounded in that context. The key idea is to retrieve useful information before generating an answer. Retrieval and generation are not implemented yet.
 
-This phase uses Node.js file system APIs to recursively load `.md` and `.mdx` files from `docs/`. Each result contains a path relative to that directory and the file's UTF-8 text. Paths are sorted for repeatable output. Empty directories return an empty list; a missing directory is reported by the CLI.
+## LangChain
 
-The loader returns plain `LoadedFile` values. It does not split text, create LangChain Documents, generate embeddings, or retrieve content.
+LangChain provides reusable components for building language model applications. Inputs and outputs depend on the component; in this project, `@langchain/core` supplies the `Document` type used to represent text and metadata. The key takeaway is to pass data between steps in a consistent structure.
 
-Run the loader with:
+## Phase 1: Document Ingestion
+
+Document ingestion reads source files for later processing. Its input is a documentation directory containing Markdown or MDX files; its output is `LoadedFile` objects with each relative path and UTF-8 content. The loader searches nested directories, sorts paths for repeatable results, and returns an empty list when no matching files exist.
+
+## Phase 2: LangChain Documents
+
+This phase converts each `LoadedFile` into a LangChain `Document`. The input is the raw file list; the output is one Document per file, with unchanged text in `pageContent` and the relative path in `metadata.source`. Documents provide a standard text-and-metadata shape for later RAG steps.
+
+## Agentic Development
+
+Agentic development uses an AI coding agent to carry out bounded tasks. Inputs are a goal, project instructions, and review criteria; outputs are proposed code or documentation changes and verification results. Keep work within the approved phase, inspect the diff, and let a person review before committing.
+
+## Run and Build
 
 ```bash
 npm install
+npm run build
 npm run dev
 ```
 
-Pass a different documentation directory as an optional argument:
-
-```bash
-npm run dev -- path/to/docs
-```
+Pass a different documentation directory to the CLI with `npm run dev -- path/to/docs`.

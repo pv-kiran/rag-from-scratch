@@ -10,5 +10,8 @@
   "devDependencies": {
     "@types/node": "^22.10.0",
     "typescript": "^5.7.2"
+  },
+  "dependencies": {
+    "@langchain/core": "^1.5.2"
   }
 }

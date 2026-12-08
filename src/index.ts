@@ -1,20 +1,25 @@
 import path from "node:path";
 import { loadMarkdownFiles } from "./document-loader.js";
+import { toDocuments } from "./document-transformer.js";
 
 const docsDir = path.resolve(process.argv[2] ?? "docs");
+const previewLength = 200;
 
 try {
-  const documents = await loadMarkdownFiles(docsDir);
+  const files = await loadMarkdownFiles(docsDir);
+  const documents = toDocuments(files);
 
-  console.log(`Loaded ${documents.length} file(s) from ${docsDir}.`);
+  console.log(`Loaded ${documents.length} LangChain Document(s) from ${docsDir}.`);
 
   if (documents.length === 0) {
-    console.log("No Markdown or MDX files found.");
+    console.log("No Documents to inspect.");
   } else {
-    console.log("First 10 files:");
-    for (const document of documents.slice(0, 10)) {
-      console.log(`${document.path}: ${document.content.length} characters`);
-    }
+    const firstDocument = documents[0];
+    const preview = firstDocument.pageContent.slice(0, previewLength);
+    const ellipsis = firstDocument.pageContent.length > previewLength ? "..." : "";
+
+    console.log("First Document metadata:", JSON.stringify(firstDocument.metadata));
+    console.log("First Document content preview:", `${preview}${ellipsis}`);
   }
 } catch (error) {
   if (isMissingDirectoryError(error)) {
