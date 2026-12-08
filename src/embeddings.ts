@@ -1,7 +1,13 @@
 import { GoogleGenerativeAIEmbeddings } from "@langchain/google-genai";
 import type { GoogleGenerativeAIEmbeddingsParams } from "@langchain/google-genai";
+import type { EmbeddingProvider } from "./document-embedding-service.js";
 import { TaskType } from "@google/generative-ai";
 export { calculateVectorMagnitude, validateEmbeddingVectors } from "./vector-utils.js";
+
+type Assert<T extends true> = T;
+type GoogleDocumentEmbeddingClientIsCompatible = Assert<
+  GoogleGenerativeAIEmbeddings extends EmbeddingProvider ? true : false
+>;
 
 export type EmbeddingTask = typeof TaskType.RETRIEVAL_DOCUMENT | typeof TaskType.RETRIEVAL_QUERY;
 

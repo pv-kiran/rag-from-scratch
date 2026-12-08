@@ -26,7 +26,8 @@ After implementation:
 
 ## Human-owned tasks
 The developer owns the prompt, Zod schema and retrieval evaluation.
-For the explicitly approved Phase 4B task only, Codex is temporarily authorized to implement pure vector similarity utilities, brute-force ranking and the sample-only similarity experiment with focused tests. This delegation ends when Phase 4B is reviewed and complete; it does not authorize full-corpus embeddings, vector storage, answer generation or later phases.
+The Phase 4C.1 injected document embedding service has been implemented and approved.
+For the explicitly approved Phase 4C.2 task only, Codex is temporarily authorized to implement the separate offline and synthetic-only live integration experiments and their offline tests. This delegation ends when Phase 4C.2 is reviewed and complete; it does not authorize live API execution without separate approval, full-corpus external embeddings, vector storage or later phases.
 
 
 ## Documentation and Version Control
