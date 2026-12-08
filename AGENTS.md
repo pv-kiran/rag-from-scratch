@@ -45,3 +45,10 @@ After completing each development phase:
 - Never commit secrets, API keys, environment files containing secrets or node_modules.
 - Review untracked files as well as tracked diffs before requesting commit approval.
 - Keep generated output and temporary verification fixtures out of version control.
+
+## Security
+
+- Never display, retrieve, log, copy, or repeat credential values, tokens, private keys, environment secrets, or authentication headers.
+- Do not run commands that dump credential stores or sensitive Git configuration.
+- When checking files for secrets, report only whether the check passed and the affected filenames; never print matched values or surrounding text.
+- If a credential is accidentally exposed, stop work and report the incident without repeating its value.

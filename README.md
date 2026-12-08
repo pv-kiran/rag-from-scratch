@@ -16,6 +16,10 @@ Document ingestion reads source files for later processing. Its input is a docum
 
 This phase converts each `LoadedFile` into a LangChain `Document`. The input is the raw file list; the output is one Document per file, with unchanged text in `pageContent` and the relative path in `metadata.source`. Documents provide a standard text-and-metadata shape for later RAG steps.
 
+## Phase 3A: Dataset Preparation
+
+Dataset preparation selects source documents for later processing. Its input is a focused list of pages from one upstream snapshot; its output is a local MDX corpus and a manifest recording the source, version, commit, selection, count, and license note. Pinning a commit makes the dataset reproducible. The Tailwind documentation is not open-source licensed, so the corpus stays local and Git-ignored for this educational project. Raw MDX retains app-specific imports, JSX components, and code examples that later chunking must account for.
+
 ## Agentic Development
 
 Agentic development uses an AI coding agent to carry out bounded tasks. Inputs are a goal, project instructions, and review criteria; outputs are proposed code or documentation changes and verification results. Keep work within the approved phase, inspect the diff, and let a person review before committing.
