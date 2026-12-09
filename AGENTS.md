@@ -27,7 +27,7 @@ After implementation:
 ## Human-owned tasks
 The developer owns the prompt, Zod schema and retrieval evaluation.
 The Phase 4C.1 injected document embedding service and Phase 4C.2 offline and synthetic-only integration experiments have been implemented and approved.
-Phase 5C.2 offline integration verification and guarded synthetic-only live experiment are implemented. Phase 5C.3 safe diagnostics are complete; live outcomes and limitations are documented in README.md. Phase 6A's offline retriever experiment is complete. Any Phase 6B implementation requires separate developer approval. No external API calls, Gemini initialization, retrieval algorithm changes, MMR experiment, LLM integration or persistent storage are authorized without explicit phase approval.
+Phase 5C.2 offline integration verification and guarded synthetic-only live experiment are implemented. Phase 5C.3 safe diagnostics are complete; live outcomes and limitations are documented in README.md. Phase 6A's offline retriever experiment is complete. Temporary implementation delegation is scoped to the approved Phase 6B offline MMR experiment. Phase 6C and later work require separate developer approval. No external API calls, Gemini initialization, production retrieval changes, LLM integration or persistent storage are authorized by this scope.
 
 
 ## Documentation and Version Control
