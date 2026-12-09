@@ -26,7 +26,7 @@ After implementation:
 
 ## Human-owned tasks
 The developer owns the prompt, Zod schema and retrieval evaluation.
-The Phase 4C through Phase 6C ingestion and retrieval work is complete. Phase 7A Milestone A offline chat model and message experiments are complete. Phase 7A Milestone B live chat execution preparation is complete; the experiment remains unexecuted. A separate approval is required for the Milestone B Git checkpoint. Before live execution, perform a separate provider preflight review and obtain explicit user authorization. Phase 7B and later work also require separate approval. No provider generation or embedding API calls, retrieval-generation integration, prompt templates, tool execution, agents, LangGraph or persistent conversation memory are authorized by this scope.
+The Phase 4C through Phase 6C ingestion and retrieval work is complete. Phase 7A is complete: the native chat model factory, offline message experiments, guarded live experiment, offline safety verification, provider preflight and one successful explicitly authorized live execution are finished. Phase 7B requires separate approval. Do not repeat live generation or embedding requests without explicit authorization. No retrieval-generation integration, prompt templates, tool execution, agents, LangGraph or persistent conversation memory are authorized by this scope.
 
 
 ## Documentation and Version Control
