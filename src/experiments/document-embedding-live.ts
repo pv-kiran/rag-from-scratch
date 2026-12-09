@@ -16,22 +16,11 @@ import {
   prepareDocumentChunks,
   projectRootFromCompiledExperiment,
 } from "./document-embedding-integration.js";
-
-export const SYNTHETIC_FIXTURE_FILES = [
-  "flex-layout.md",
-  "grid-layout.md",
-  "responsive-layout.md",
-  "typography.md",
-];
+import { SYNTHETIC_FIXTURE_FILES, validateLiveArguments } from "./synthetic-fixture-safety.js";
+export { SYNTHETIC_FIXTURE_FILES, validateLiveArguments } from "./synthetic-fixture-safety.js";
 
 const APPLICATION_BATCH_SIZE = 5;
 const EXPECTED_CHUNK_COUNT = 12;
-
-export function validateLiveArguments(args: readonly string[]): void {
-  if (args.length !== 0) {
-    throw new Error("The live synthetic experiment does not accept command-line arguments.");
-  }
-}
 
 async function runLiveSyntheticIntegration(): Promise<void> {
   validateLiveArguments(process.argv.slice(2));
