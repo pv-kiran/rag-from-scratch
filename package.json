@@ -12,7 +12,8 @@
     "experiment:similarity": "npm run build && node --env-file-if-exists=.env dist/experiments/similarity-experiment.js",
     "experiment:document-embedding": "npm run build && node dist/experiments/document-embedding-offline.js",
     "experiment:document-embedding:live": "npm run build && node --env-file-if-exists=.env dist/experiments/document-embedding-live.js",
-    "experiment:vector-store": "npm run build && node dist/experiments/vector-store-experiment.js"
+    "experiment:vector-store": "npm run build && node dist/experiments/vector-store-experiment.js",
+    "experiment:vector-search": "npm run build && node dist/experiments/vector-search-experiment.js"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
