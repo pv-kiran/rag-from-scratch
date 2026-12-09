@@ -27,7 +27,7 @@ After implementation:
 ## Human-owned tasks
 The developer owns the prompt, Zod schema and retrieval evaluation.
 The Phase 4C.1 injected document embedding service and Phase 4C.2 offline and synthetic-only integration experiments have been implemented and approved.
-Phase 5C.2 offline integration verification and the guarded synthetic-only live experiment are implemented. The live experiment was attempted twice and failed without confirmed ingestion or retrieval results; do not retry without separate authorization. For the explicitly approved Phase 5C.3 task only, Codex is authorized to improve safe failure diagnostics and offline tests. No Tailwind corpus transmission, retriever implementation, LLM integration, persistent storage or later phases are authorized.
+Phase 5C.2 offline integration verification and guarded synthetic-only live experiment are implemented. Phase 5C.3 safe diagnostics are complete; live outcomes and limitations are documented in README.md. Phase 6A's offline retriever experiment is complete. Any Phase 6B implementation requires separate developer approval. No external API calls, Gemini initialization, retrieval algorithm changes, MMR experiment, LLM integration or persistent storage are authorized without explicit phase approval.
 
 
 ## Documentation and Version Control
