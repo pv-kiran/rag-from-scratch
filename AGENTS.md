@@ -26,8 +26,8 @@ After implementation:
 
 ## Human-owned tasks
 The developer owns the prompt, Zod schema and retrieval evaluation.
-The Phase 4C.1 injected document embedding service has been implemented and approved.
-For the explicitly approved Phase 4C.2 task only, Codex is temporarily authorized to implement the separate offline and synthetic-only live integration experiments and their offline tests. This delegation ends when Phase 4C.2 is reviewed and complete; it does not authorize live API execution without separate approval, full-corpus external embeddings, vector storage or later phases.
+The Phase 4C.1 injected document embedding service and Phase 4C.2 offline and synthetic-only integration experiments have been implemented and approved.
+For the explicitly approved Phase 5A task only, Codex is temporarily authorized to implement the offline MemoryVectorStore ingestion experiment and its tests. This delegation ends when Phase 5A is reviewed and complete; it does not authorize similarity search experiments, retrieval, live API calls, full-pipeline vector-store integration, persistent storage or later phases.
 
 
 ## Documentation and Version Control

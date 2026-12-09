@@ -11,13 +11,15 @@
     "experiment:embeddings": "npm run build && node --env-file-if-exists=.env dist/experiments/embedding-experiment.js",
     "experiment:similarity": "npm run build && node --env-file-if-exists=.env dist/experiments/similarity-experiment.js",
     "experiment:document-embedding": "npm run build && node dist/experiments/document-embedding-offline.js",
-    "experiment:document-embedding:live": "npm run build && node --env-file-if-exists=.env dist/experiments/document-embedding-live.js"
+    "experiment:document-embedding:live": "npm run build && node --env-file-if-exists=.env dist/experiments/document-embedding-live.js",
+    "experiment:vector-store": "npm run build && node dist/experiments/vector-store-experiment.js"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
     "typescript": "^5.7.2"
   },
   "dependencies": {
+    "@langchain/classic": "^1.0.63",
     "@langchain/core": "^1.5.3",
     "@langchain/google-genai": "^2.3.9",
     "@langchain/textsplitters": "^1.0.2"

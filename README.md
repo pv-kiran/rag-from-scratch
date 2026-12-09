@@ -97,6 +97,24 @@ Application batches are separate from Google's discounted Batch API; this integr
 
 Rate limits include requests per minute, input tokens per minute and requests per day; they vary by model, project and account tier. Check the active project limits in AI Studio rather than assuming a quota. The service has no persistent storage, rate limiter or custom retry behavior. [Rate limits](https://ai.google.dev/gemini-api/docs/rate-limits)
 
+## Phase 5A: Memory Vector Store
+
+A `VectorStore` abstraction accepts Documents and an embedding provider, then stores text/vector associations for later operations. A vector store is a component interface; it may be backed by memory or a database. `MemoryVectorStore` from `@langchain/classic` 1.0.63 keeps records in process memory and uses exact linear cosine comparisons by default. Its contents are ephemeral, so it is useful for learning and small demos rather than durable storage.
+
+The injected provider implements `EmbeddingsInterface` (`embedDocuments()` and `embedQuery()`). `fromDocuments()` creates a store and embeds its Documents; `addDocuments()` embeds Documents into an existing store; `addVectors()` accepts precomputed vectors paired to Documents by array position and skips embedding. That makes `addVectors()` suitable for the existing document embedding service output. The experiment used `memoryVectors` to inspect stored content, vectors and metadata; this public property is specific to `MemoryVectorStore` and must not become a dependency of the general RAG architecture. Checks compare values and order without assuming stored Document object identity.
+
+| Experiment | Stored records | `embedDocuments()` calls | `embedQuery()` calls | Texts processed |
+| --- | ---: | ---: | ---: | ---: |
+| Empty store | 0 | 0 | 0 | 0 |
+| `fromDocuments()` | 3 | 1 | 0 | 3 |
+| `addDocuments()` | 3 | 1 | 0 | 3 |
+| `addVectors()` | 3 | 0 | 0 | 0 |
+| Same `addDocuments()` input inserted twice | 6 | 2 | 0 | 6 |
+
+All three synthetic records retained their expected content, metadata, input order and positional three-dimensional test vectors. Repeated insertion appends duplicate records, so insertion is not idempotent. Fake vectors are fixed fixtures, not semantic embeddings. The installed implementation does not validate vector/document counts or dimensions in `addVectors()`; callers must provide aligned vectors and documents. An optional stored `id` field does not provide ID-based deduplication or deletion. This phase does not add production validation, persistence, a database or search behavior.
+
+`@langchain/classic@1.0.63` is the only new direct dependency and is compatible with the existing `@langchain/core@1.5.3`. It declares eight runtime dependencies, including `@langchain/openai` and `@langchain/textsplitters`; the experiment calls neither integration. Run it offline with `npm run experiment:vector-store`.
+
 ## Agentic Development
 
 Agentic development uses an AI coding agent to carry out bounded tasks. Inputs are a goal, project instructions, and review criteria; outputs are proposed code or documentation changes and verification results. Keep work within the approved phase, inspect the diff, and let a person review before committing.
