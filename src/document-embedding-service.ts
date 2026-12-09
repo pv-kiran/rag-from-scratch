@@ -38,9 +38,23 @@ export class DocumentEmbeddingServiceError extends Error {
     readonly category: DocumentEmbeddingErrorCategory,
     readonly completedDocuments: number,
     readonly batchNumber?: number,
+    readonly httpStatus?: number,
   ) {
     super(message);
     this.name = "DocumentEmbeddingServiceError";
+  }
+}
+
+function safeHttpStatus(error: unknown): number | undefined {
+  if ((typeof error !== "object" && typeof error !== "function") || error === null) return undefined;
+  try {
+    const descriptor = Object.getOwnPropertyDescriptor(error, "status");
+    const status = descriptor && "value" in descriptor ? descriptor.value : undefined;
+    return typeof status === "number" && Number.isInteger(status) && status >= 100 && status <= 599
+      ? status
+      : undefined;
+  } catch {
+    return undefined;
   }
 }
 
@@ -178,12 +192,13 @@ export async function embedDocumentsInBatches(
 
     try {
       vectors = await provider.embedDocuments(batchDocuments.map((document) => document.pageContent));
-    } catch {
+    } catch (error) {
       throw new DocumentEmbeddingServiceError(
         `Embedding provider failed for batch ${batchNumber}/${totalBatches} after ${completedDocuments} completed documents; provider details suppressed.`,
         "provider-failure",
         completedDocuments,
         batchNumber,
+        safeHttpStatus(error),
       );
     }
 

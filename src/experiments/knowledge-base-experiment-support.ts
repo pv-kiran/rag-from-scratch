@@ -2,11 +2,208 @@ import assert from "node:assert/strict";
 import type { Document } from "@langchain/core/documents";
 import type { EmbeddingsInterface } from "@langchain/core/embeddings";
 import { MemoryVectorStore } from "@langchain/classic/vectorstores/memory";
-import type { EmbeddingProvider } from "../document-embedding-service.js";
+import {
+  DocumentEmbeddingServiceError,
+  type EmbeddingProvider,
+} from "../document-embedding-service.js";
 import { rankDocumentsByCosineSimilarity } from "../similarity.js";
 import { deterministicFourDimensionalVector } from "./document-embedding-integration.js";
 
 export const MANUAL_SCORE_TOLERANCE = 1e-9;
+
+export const LIVE_EXECUTION_STAGES = [
+  "argument-validation",
+  "fixture-preflight",
+  "provider-initialization",
+  "knowledge-base-initialization",
+  "document-embedding",
+  "query-search",
+  "complete",
+] as const;
+
+export type LiveExecutionStage = (typeof LIVE_EXECUTION_STAGES)[number];
+export type LiveDiagnosticCategory =
+  | "configuration-error"
+  | "authentication"
+  | "permission"
+  | "invalid-request"
+  | "rate-limit-or-quota"
+  | "provider-unavailable"
+  | "network-failure"
+  | "guard-rejection"
+  | "invalid-provider-response"
+  | "unknown";
+
+const NETWORK_ERROR_CODES = new Set([
+  "ECONNABORTED", "ECONNREFUSED", "ECONNRESET", "EHOSTUNREACH", "ENETUNREACH",
+  "ENOTFOUND", "EAI_AGAIN", "ETIMEDOUT", "EPIPE", "UND_ERR_CONNECT_TIMEOUT",
+]);
+
+export class LiveConfigurationError extends Error {
+  readonly diagnosticCategory = "configuration-error" as const;
+
+  constructor() {
+    super("Live experiment configuration is incomplete.");
+    this.name = "LiveConfigurationError";
+  }
+}
+
+export class LiveGuardRejectionError extends Error {
+  readonly diagnosticCategory = "guard-rejection" as const;
+
+  constructor(message = "Live experiment guard rejected an operation.") {
+    super(message);
+    this.name = "LiveGuardRejectionError";
+  }
+}
+
+export function assertLiveApiKeyConfigured(value: string | undefined): void {
+  if (typeof value !== "string" || value.trim().length === 0) throw new LiveConfigurationError();
+}
+
+export interface LiveDiagnosticProviderCounts {
+  attemptedCalls: number;
+  forwardedCalls: number;
+  fulfilledCalls: number;
+}
+
+export interface LiveFailureDiagnostic {
+  stage: LiveExecutionStage;
+  category: LiveDiagnosticCategory;
+  httpStatus: number | null;
+  completedStages: LiveExecutionStage[];
+  elapsedMs: number;
+  documentProvider: LiveDiagnosticProviderCounts;
+  validatedEmbeddingCount: number | null;
+  queryProvider: LiveDiagnosticProviderCounts;
+  failedBatchNumber: number | null;
+  failedQueryIndex: number | null;
+}
+
+function ownDataProperty(error: unknown, name: string): unknown {
+  if ((typeof error !== "object" && typeof error !== "function") || error === null) return undefined;
+  try {
+    const descriptor = Object.getOwnPropertyDescriptor(error, name);
+    return descriptor && "value" in descriptor ? descriptor.value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function safeNumericHttpStatus(error: unknown): number | null {
+  const status = error instanceof DocumentEmbeddingServiceError
+    ? error.httpStatus
+    : ownDataProperty(error, "status");
+  return typeof status === "number" && Number.isInteger(status) && status >= 100 && status <= 599
+    ? status
+    : null;
+}
+
+export function classifyLiveError(error: unknown): {
+  category: LiveDiagnosticCategory;
+  httpStatus: number | null;
+} {
+  if (error instanceof LiveConfigurationError) return { category: "configuration-error", httpStatus: null };
+  if (error instanceof LiveGuardRejectionError) return { category: "guard-rejection", httpStatus: null };
+  if (error instanceof DocumentEmbeddingServiceError && error.category === "invalid-provider-response") {
+    return { category: "invalid-provider-response", httpStatus: null };
+  }
+
+  const httpStatus = safeNumericHttpStatus(error);
+  if (httpStatus === 400) return { category: "invalid-request", httpStatus };
+  if (httpStatus === 401) return { category: "authentication", httpStatus };
+  if (httpStatus === 403) return { category: "permission", httpStatus };
+  if (httpStatus === 429) return { category: "rate-limit-or-quota", httpStatus };
+  if (httpStatus !== null && httpStatus >= 500) return { category: "provider-unavailable", httpStatus };
+
+  const code = ownDataProperty(error, "code");
+  if (typeof code === "string" && NETWORK_ERROR_CODES.has(code)) {
+    return { category: "network-failure", httpStatus };
+  }
+  return { category: "unknown", httpStatus };
+}
+
+export interface LiveDiagnosticInput {
+  stage: LiveExecutionStage;
+  error: unknown;
+  startedAt: number;
+  now: number;
+  completedStages: readonly LiveExecutionStage[];
+  documentProvider?: GuardedDocumentProvider;
+  queryProvider?: GuardedQueryProvider;
+  validatedEmbeddingCount?: number;
+  failedQueryIndex?: number;
+  guardRejected?: boolean;
+}
+
+/** Builds output only from an allowlisted set of non-content diagnostic fields. */
+export function createLiveFailureDiagnostic(input: LiveDiagnosticInput): LiveFailureDiagnostic {
+  const classification = input.guardRejected
+    ? { category: "guard-rejection" as const, httpStatus: null }
+    : classifyLiveError(input.error);
+  const embeddingError = input.error instanceof DocumentEmbeddingServiceError ? input.error : undefined;
+  const hasDocumentProvider = input.documentProvider !== undefined;
+  const hasQueryProvider = input.queryProvider !== undefined;
+  const validatedEmbeddingCount = input.validatedEmbeddingCount
+    ?? embeddingError?.completedDocuments
+    ?? (!hasDocumentProvider || input.documentProvider?.invocations === 0 ? 0 : null);
+
+  return {
+    stage: input.stage,
+    category: classification.category,
+    httpStatus: classification.httpStatus,
+    completedStages: [...input.completedStages],
+    elapsedMs: Number.isFinite(input.now - input.startedAt) ? Math.max(0, input.now - input.startedAt) : 0,
+    documentProvider: {
+      attemptedCalls: input.documentProvider?.invocations ?? 0,
+      forwardedCalls: input.documentProvider?.forwardedBatches ?? 0,
+      fulfilledCalls: input.documentProvider?.successfulCalls ?? 0,
+    },
+    validatedEmbeddingCount,
+    queryProvider: {
+      attemptedCalls: input.queryProvider?.invocations ?? 0,
+      forwardedCalls: input.queryProvider?.forwardedCalls ?? 0,
+      fulfilledCalls: input.queryProvider?.successfulCalls ?? 0,
+    },
+    failedBatchNumber: embeddingError?.batchNumber ?? null,
+    failedQueryIndex: input.failedQueryIndex ?? null,
+  };
+}
+
+export function formatLiveFailureDiagnostic(diagnostic: LiveFailureDiagnostic): string {
+  const stages = new Set<string>(LIVE_EXECUTION_STAGES);
+  const categories = new Set<LiveDiagnosticCategory>([
+    "configuration-error", "authentication", "permission", "invalid-request", "rate-limit-or-quota",
+    "provider-unavailable", "network-failure", "guard-rejection", "invalid-provider-response", "unknown",
+  ]);
+  const safeCount = (value: number | null): number | null =>
+    typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
+  const safeStatus = (value: number | null): number | null =>
+    typeof value === "number" && Number.isInteger(value) && value >= 100 && value <= 599 ? value : null;
+  const safeStage = stages.has(diagnostic.stage) ? diagnostic.stage : "knowledge-base-initialization";
+  const safeCategory = categories.has(diagnostic.category) ? diagnostic.category : "unknown";
+
+  return JSON.stringify({
+    stage: safeStage,
+    category: safeCategory,
+    httpStatus: safeStatus(diagnostic.httpStatus),
+    completedStages: diagnostic.completedStages.filter((stage) => stages.has(stage)),
+    elapsedMs: Number.isFinite(diagnostic.elapsedMs) && diagnostic.elapsedMs >= 0 ? diagnostic.elapsedMs : 0,
+    documentProvider: {
+      attemptedCalls: safeCount(diagnostic.documentProvider.attemptedCalls),
+      forwardedCalls: safeCount(diagnostic.documentProvider.forwardedCalls),
+      fulfilledCalls: safeCount(diagnostic.documentProvider.fulfilledCalls),
+    },
+    validatedEmbeddingCount: safeCount(diagnostic.validatedEmbeddingCount),
+    queryProvider: {
+      attemptedCalls: safeCount(diagnostic.queryProvider.attemptedCalls),
+      forwardedCalls: safeCount(diagnostic.queryProvider.forwardedCalls),
+      fulfilledCalls: safeCount(diagnostic.queryProvider.fulfilledCalls),
+    },
+    failedBatchNumber: safeCount(diagnostic.failedBatchNumber),
+    failedQueryIndex: safeCount(diagnostic.failedQueryIndex),
+  });
+}
 
 export interface CountingFakeDocumentProvider extends EmbeddingProvider {
   calls: number;
@@ -64,6 +261,7 @@ export interface GuardedDocumentProvider extends EmbeddingProvider {
   successfulChunks: number;
   batchSizes: number[];
   successfulBatchSizes: number[];
+  lastGuardRejected: boolean;
   assertComplete(): void;
 }
 
@@ -81,20 +279,29 @@ export function createGuardedDocumentProvider(
     successfulChunks: 0,
     batchSizes: [],
     successfulBatchSizes: [],
+    lastGuardRejected: false,
     async embedDocuments(texts) {
       this.invocations += 1;
+      this.lastGuardRejected = false;
       const batchIndex = this.successfulCalls;
       const expectedSize = expectedBatchSizes[batchIndex];
       const expectedBatch = expectedSize === undefined
         ? []
         : expectedTexts.slice(this.successfulChunks, this.successfulChunks + expectedSize);
       if (expectedSize === undefined || texts.length !== expectedSize || expectedBatch.length !== expectedSize) {
-        throw new Error("Guard rejected an unexpected synthetic document batch size.");
+        this.lastGuardRejected = true;
+        throw new LiveGuardRejectionError("Guard rejected an unexpected synthetic document batch size.");
       }
       if (texts.some((text, index) => text !== expectedBatch[index])) {
-        throw new Error("Guard rejected changed, reordered, repeated, skipped, or additional synthetic chunk text.");
+        this.lastGuardRejected = true;
+        throw new LiveGuardRejectionError("Guard rejected changed, reordered, repeated, skipped, or additional synthetic chunk text.");
       }
-      await beforeForward?.();
+      try {
+        await beforeForward?.();
+      } catch {
+        this.lastGuardRejected = true;
+        throw new LiveGuardRejectionError();
+      }
       this.batchSizes.push(texts.length);
       this.forwardedBatches += 1;
       this.forwardedChunks += texts.length;
@@ -136,11 +343,11 @@ export function createGuardedQueryProvider(
     documentEmbeddingAttempts: 0,
     async embedDocuments() {
       this.documentEmbeddingAttempts += 1;
-      throw new Error("Guard rejected document embedding through the query provider.");
+      throw new LiveGuardRejectionError("Guard rejected document embedding through the query provider.");
     },
     async embedQuery(text) {
       this.invocations += 1;
-      if (!approved.has(text)) throw new Error("Guard rejected an unapproved synthetic query.");
+      if (!approved.has(text)) throw new LiveGuardRejectionError("Guard rejected an unapproved synthetic query.");
       this.forwardedCalls += 1;
       const vector = await provider.embedQuery(text);
       this.successfulCalls += 1;

@@ -15,7 +15,7 @@
     "experiment:vector-store": "npm run build && node dist/experiments/vector-store-experiment.js",
     "experiment:vector-search": "npm run build && node dist/experiments/vector-search-experiment.js",
     "experiment:knowledge-base": "npm run build && node dist/experiments/knowledge-base-offline.js",
-    "experiment:knowledge-base:live": "npm run build && node dist/experiments/knowledge-base-live.js"
+    "experiment:knowledge-base:live": "npm run build && node --env-file-if-exists=.env dist/experiments/knowledge-base-live.js"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
