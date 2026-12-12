@@ -22,7 +22,9 @@
     "experiment:chat-model": "npm run build && node dist/experiments/chat-model-experiment.js",
     "experiment:chat-model:live": "npm run build && node --env-file-if-exists=.env dist/experiments/chat-model-live.js",
     "experiment:prompt-template": "npm run build && node dist/experiments/prompt-template-experiment.js",
-    "experiment:context-formatting": "npm run build && node dist/experiments/context-formatting-experiment.js"
+    "experiment:context-formatting": "npm run build && node dist/experiments/context-formatting-experiment.js",
+    "experiment:runnable": "npm run build && node dist/experiments/runnable-experiment.js",
+    "experiment:runnable-retrieval-integration": "npm run build && node dist/experiments/runnable-retrieval-integration-experiment.js"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
