@@ -24,7 +24,9 @@
     "experiment:prompt-template": "npm run build && node dist/experiments/prompt-template-experiment.js",
     "experiment:context-formatting": "npm run build && node dist/experiments/context-formatting-experiment.js",
     "experiment:runnable": "npm run build && node dist/experiments/runnable-experiment.js",
-    "experiment:runnable-retrieval-integration": "npm run build && node dist/experiments/runnable-retrieval-integration-experiment.js"
+    "experiment:runnable-retrieval-integration": "npm run build && node dist/experiments/runnable-retrieval-integration-experiment.js",
+    "experiment:advanced-runnable": "npm run build && node dist/experiments/advanced-runnable-experiment.js",
+    "experiment:rag-preparation": "npm run build && node dist/experiments/rag-preparation-experiment.js"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

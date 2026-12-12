@@ -26,7 +26,13 @@ After implementation:
 
 ## Human-owned tasks
 The developer owns the prompt, Zod schema and retrieval evaluation.
-The Phase 4C through Phase 6C ingestion and retrieval work is complete. Phase 7A is complete: the native chat model factory, offline message experiments, guarded live experiment, offline safety verification, provider preflight and one successful explicitly authorized live execution are finished. Phase 7B prompt-template experiments and offline verification are complete. Phase 7C context formatting, synthetic experiments, offline retrieval-to-prompt integration, tests, npm script and documentation are complete. Phase 7D Runnable and LCEL experiments, retrieval-to-formatter integration, tests, npm scripts, documentation and offline verification are complete in this checkpoint. Phase 7E requires separate approval before implementation. Do not connect retrieval to prompts or chat models until separately approved. Do not repeat live generation or embedding requests without explicit authorization. No tool execution, agents, LangGraph or persistent conversation memory are authorized by this scope.
+The Phase 4C through Phase 6C ingestion and retrieval work is complete. Phase 7A is complete: the native chat model factory, offline message experiments, guarded live experiment, offline safety verification, provider preflight and one successful explicitly authorized live execution are finished. Phase 7B prompt-template experiments and offline verification are complete. Phase 7C context formatting, synthetic experiments, offline retrieval-to-prompt integration, tests, npm script and documentation are complete. Phase 7D Runnable and LCEL experiments, retrieval-to-formatter integration, tests, npm scripts, documentation and offline verification are complete. Phase 7E Advanced Runnable Composition implementation and offline verification are complete in this pending Git checkpoint. Do not begin Phase 7F without separate approval. Do not connect the prepared input to prompts or chat models in Phase 7E. Do not repeat live generation or embedding requests without explicit authorization. No tool execution, agents, LangGraph or persistent conversation memory are authorized by this scope.
+
+### Phase 7E completed scope
+- Create only `src/experiments/advanced-runnable-experiment.ts`, `src/experiments/rag-preparation-experiment.ts`, `tests/advanced-runnable.test.mjs`, and `tests/rag-preparation.test.mjs`.
+- Modify only `package.json`, `README.md`, and this `AGENTS.md`.
+- Use installed dependencies and synthetic fixtures with deterministic fake embeddings. Keep preparation adapters experiment-local.
+- Do not modify production modules, fixtures, or existing experiment helpers. Do not invoke live providers, add Phase 7F behavior, stage files, or commit without separate approval.
 
 
 ## Documentation and Version Control
