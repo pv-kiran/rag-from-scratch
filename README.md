@@ -1,6 +1,6 @@
 # Ask the Docs
 
-Ask the Docs is an interactive RAG CLI for answering questions from a small documentation dataset. It retrieves relevant chunks, formats context, asks Gemini for a structured answer, validates citation IDs against included chunks, and prints resolved file/section sources. Citation validation confirms that IDs exist in the supplied context; it does not prove claim-level grounding or answer correctness.
+Ask the Docs is an interactive RAG CLI for documentation questions, built with TypeScript, LangChain.js, Gemini and Zod. It retrieves relevant chunks, formats context, requests a structured answer, validates citation IDs against included chunks, and prints resolved file/section sources. Citation validation confirms that IDs exist in the supplied context; it does not prove claim-level grounding or answer correctness.
 
 ## Quick Start
 
@@ -59,6 +59,8 @@ At startup, Ask the Docs verifies the exact four-file synthetic fixture allowlis
 The expanded original dataset has passed offline build, automated-test, fixture-hash, outbound-guard, retrieval, formatting, and fake-model integration checks. It still contains four files and 12 chunks; the current offline grid context is 2,718 code units for similarity retrieval. **The expanded dataset and updated prompt have not yet been tested with live Gemini requests.** The previously reported six-question live MVP smoke test predates this documentation expansion and does not verify current answer quality.
 
 Known limitations: the synthetic corpus is small and selective; nearest-neighbor retrieval always returns available matches and has no relevance threshold; prompt instructions and citation-ID checks do not prove factual grounding or claim-level citation support; the vector store is in-memory and is rebuilt each session; and provider availability, quota, pricing, and account terms can affect live use. The full local Tailwind CSS documentation snapshot remains excluded from Git and disabled for provider transmission because external-processing permission has not been established. Retrieval/generation evaluations and LangSmith are deferred to a future development session.
+
+The root MIT license covers original application code and project-authored synthetic fixtures. It does not license or grant rights to the third-party Tailwind CSS documentation snapshot; that local corpus is excluded from Git and provider transmission.
 
 ## LangChain
 
