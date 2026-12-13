@@ -25,14 +25,21 @@ After implementation:
 - Report errors and limitations.
 
 ## Human-owned tasks
-The developer owns the prompt, Zod schema and retrieval evaluation.
-The Phase 4C through Phase 6C ingestion and retrieval work is complete. Phases 7A through 7D are complete. Phase 7E is complete at checkpoint `e4a7a00f457e8554bc28dc9eeef3088b489ff7ee` (`feat: add advanced Runnable composition and RAG preparation experiments`). Phase 7F offline implementation and verification are complete in the approved nine-file scope; its final Git checkpoint is pending separate approval. Do not begin Phase 7G without separate approval. Do not run real generation or embedding requests, connect to external providers, or implement future phases without explicit authorization. No tools, agents, LangGraph, or persistent conversation memory are authorized by this scope.
+The developer owns retrieval evaluation. The Phase 8 prompt and Zod response schema are included in the approved MVP implementation scope; they are not a claim of grounding or answer quality.
+The Phase 4C through Phase 6C ingestion and retrieval work and all Phase 7 work are complete. Phase 7F is checkpointed at `de42dda5e85bacd3e2a61ce16e3a0d08b689e3dc`. Phase 8 implementation is authorized in this milestone: build the working synthetic-fixture CLI RAG MVP, add focused offline tests, and verify it. Do not use the ignored Tailwind corpus with external providers. Do not make live Gemini requests during implementation or automated tests; live interactive execution requires separate approval. Do not begin Phase 9 or Phase 10. No tools, agents, LangGraph, or persistent conversation memory are authorized by this scope.
 
 ### Phase 7F approved scope
 - Create only `src/experiments/output-parser-experiment.ts`, `src/experiments/offline-rag-experiment.ts`, `tests/output-parser.test.mjs`, and `tests/offline-rag.test.mjs`.
 - Modify only `package.json`, `README.md`, `AGENTS.md`, `src/experiments/rag-preparation-experiment.ts` (minimal preparation exports), and `src/experiments/context-formatting-experiment.ts` (minimal prompt export).
 - Reuse the installed parser, existing deterministic fake chat model and embeddings, original synthetic fixtures, existing preparation composition, and context formatter.
 - Keep the complete RAG chain experiment-local and offline. Do not modify production modules, fixtures, or the existing fake chat model helper. Do not perform real generation or embedding, begin Phase 7G, stage files, or commit without separate approval.
+
+### Phase 8 approved scope
+- Complete the interactive Ask the Docs MVP with a reusable RAG service, Zod-validated structured Gemini output, source-ID citation validation, and an interactive CLI launched with `npm run ask`.
+- Reuse the existing document ingestion, splitting, embedding, knowledge-base, retriever, formatter, chat-model, and prompt/Runnable implementations.
+- The only external-provider dataset is the four hash-checked synthetic fixtures under `tests/fixtures/synthetic-layout-docs/`. Preserve the existing fixed-query safety guards in experiment modules; interactive questions use a separate bounded query adapter.
+- Add focused offline tests with fake providers. Do not send requests during tests or implementation. Do not stage or commit Phase 8 changes until separately approved.
+- The complete local Tailwind corpus remains unapproved for transmission. Require separate approval before live interactive execution and before any later phase.
 
 
 ## Documentation and Version Control

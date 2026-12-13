@@ -1,8 +1,41 @@
 # Ask the Docs
 
-## RAG
+Ask the Docs is an interactive RAG CLI for answering questions from a small documentation dataset. It retrieves relevant chunks, formats context, asks Gemini for a structured answer, validates citation IDs against included chunks, and prints resolved file/section sources. Citation validation confirms that IDs exist in the supplied context; it does not prove claim-level grounding or answer correctness.
 
-Retrieval-augmented generation (RAG) gives a language model relevant source material when answering a question. Its inputs are a question and retrieved context; its output is an answer grounded in that context. The key idea is to retrieve useful information before generating an answer. Retrieval and generation are not implemented yet.
+## Quick Start
+
+Requirements: Node.js 22.9 or newer and a Gemini API key configured as `GOOGLE_API_KEY`.
+
+```bash
+npm install
+cp .env.example .env
+# Set GOOGLE_API_KEY in .env, then:
+npm run ask
+```
+
+The CLI initializes its in-memory knowledge base once per session and uses only four hash-checked synthetic Markdown fixtures: `flex-layout.md`, `grid-layout.md`, `responsive-layout.md`, and `typography.md` (12 chunks). It does not load the ignored Tailwind corpus. Example questions:
+
+- How do I create a responsive grid layout with appropriate spacing?
+- How can flex items share space and stay centered?
+- How should text size adapt on small screens?
+
+An answer includes source identifiers, followed by resolved file and section names, for example:
+
+```text
+Assistant:
+Flexible grid tracks share remaining space after fixed tracks are allocated. [S1]
+
+Sources:
+[S1] grid-layout.md — Choosing track sizes
+```
+
+This is an output-format example, not a hardcoded response. Enter `exit` or `quit` to leave; end-of-input also exits. Blank questions are ignored. Question-level provider and validation errors are shown safely and do not terminate the session.
+
+The app uses Gemini structured JSON output (`status`, `answer`, `citations`) validated with Zod. Answered responses require an answer and citations that map to included chunks; duplicate IDs are collapsed. A `not_found` response uses a consistent abstention message. Empty formatted context skips the chat model. The context default remains 5,000 UTF-16 code units, similarity retrieval uses `k=4`, and the chat output limit is 4,096 tokens.
+
+`ASK_MAX_OUTPUT_TOKENS` optionally changes the generation limit; it defaults to 4,096 and accepts values from 1 through 65,536.
+
+Live requests send the approved synthetic chunks during initialization and user questions plus selected context during answering. Gemini pricing, account quotas and data terms can change; check the current [model list](https://ai.google.dev/gemini-api/docs/models), [pricing](https://ai.google.dev/gemini-api/docs/pricing), [rate limits](https://ai.google.dev/gemini-api/docs/rate-limits), and [terms/data use](https://ai.google.dev/gemini-api/terms). Unpaid-tier prompts and responses may be used to improve Google products and may receive human review; do not send sensitive information. The Tailwind corpus remains local and is not approved for transmission. Prompt instructions and valid source IDs do not guarantee grounding, prompt-injection resistance, or factual correctness.
 
 ## LangChain
 
