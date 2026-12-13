@@ -1,421 +1,62 @@
 # Ask the Docs
 
-Ask the Docs is an interactive RAG CLI for documentation questions, built with TypeScript, LangChain.js, Gemini and Zod. It retrieves relevant chunks, formats context, requests a structured answer, validates citation IDs against included chunks, and prints resolved file/section sources. Citation validation confirms that IDs exist in the supplied context; it does not prove claim-level grounding or answer correctness.
+Ask the Docs is an interactive documentation RAG CLI built with TypeScript, LangChain.js, Gemini, and Zod. It retrieves relevant chunks, asks for a structured answer, and validates citation IDs against the evidence included in the prompt.
 
-## Quick Start
+## Quick start
 
-Requirements: Node.js 22.9 or newer and a Gemini API key configured as `GOOGLE_API_KEY`.
+Requirements: Node.js 22.9 or newer and a Gemini API key.
+
+1. Install dependencies with `npm install`.
+2. Copy `.env.example` to `.env` and set `GOOGLE_API_KEY`.
+3. Run:
 
 ```bash
-npm install
-cp .env.example .env
-# Set GOOGLE_API_KEY in .env, then:
 npm run ask
 ```
 
-The CLI initializes its in-memory knowledge base once per session and defaults to four hash-checked synthetic Markdown fixtures: `flex-layout.md`, `grid-layout.md`, `responsive-layout.md`, and `typography.md` (12 chunks). It does not load the ignored Tailwind corpus. Example questions:
+The knowledge base initializes once per session. Ask a question, then enter `exit` or `quit` to leave.
+
+Example questions:
 
 - How do I create a responsive grid layout with appropriate spacing?
 - How can flex items share space and stay centered?
 - How should text size adapt on small screens?
-- How can I make a card span two columns in a grid?
-- How do I build a mobile-first layout that adds columns at wider breakpoints?
-- Unsupported control: What is the capital of Japan?
+- How can a card span two columns in a grid?
 
-An answer includes source identifiers, followed by resolved file and section names, for example:
+The app displays the answer and resolved file/section citations. Set `ASK_DEBUG=true` in `.env` to show retrieved and included chunks, context budget usage, similarity diagnostics, and stage timings.
 
-```text
-Assistant:
-Flexible grid tracks share remaining space after fixed tracks are allocated. [S1]
+## What it does
 
-Sources:
-[S1] grid-layout.md — Choosing track sizes
+```
+Synthetic Markdown → chunking → Gemini embeddings → in-memory vector store
+Question → similarity retrieval → bounded context → Gemini structured answer
+         → Zod and citation checks → answer with sources
 ```
 
-This is an output-format example, not a hardcoded response. Enter `exit` or `quit` to leave; end-of-input also exits. Blank questions are ignored. Question-level provider and validation errors are shown safely and do not terminate the session.
+Answers may contain Markdown and code examples when supported by retrieved evidence. Zod validates the response shape; citation validation checks that cited IDs refer to included sources. Neither proves claim-level grounding or answer correctness. Empty context skips generation.
 
-The app uses Gemini structured JSON output (`status`, `answer`, `citations`) validated with Zod. Answers may use Markdown and code fences; the prompt asks for practical examples and explanations only where retrieved evidence supports them. Answered responses require citations that map to included chunks; duplicate IDs are collapsed. This validates citation IDs, not claim-level support. Empty formatted context skips the chat model.
+## Dataset and settings
 
-The four provider-approved fixtures are original educational prose and code authored for this project; they are not copied from or distributed as Tailwind Labs documentation. They cover CSS Grid, Flexbox, mobile-first responsive utilities, and typography, with HTML, CSS, and Tailwind examples. Utility syntax was checked against the official [Grid](https://tailwindcss.com/docs/grid-template-columns), [Flexbox](https://tailwindcss.com/docs/flex), [responsive design](https://tailwindcss.com/docs/responsive-design), and [typography](https://tailwindcss.com/docs/font-size) references. The existing filename, byte-hash, chunk-sequence, and batch guards still apply before outbound embedding.
+By default, the app uses four hash-checked, project-authored educational files about Grid, Flexbox, responsive design, and typography. They are original material, not copied from Tailwind Labs, and produce 12 chunks.
 
-Settings are validated at startup. The synthetic defaults remain `ASK_TOP_K=4`, `ASK_MAX_CONTEXT_CHARS=5000`, and `ASK_MAX_OUTPUT_TOKENS=4096`. For the future Tailwind dataset, proposed defaults are top K 8 and 16,000 UTF-16 code units; these are initial settings, not tuned values or token limits. Output tokens accept 1–65,536. `ASK_DEBUG=true` prints the already-retrieved ranking, local similarity scores, included/excluded blocks, budget use, and retrieval/generation durations. Debug scoring reuses the query vector already produced for that retrieval; it makes no second query embedding. Scores are only similarity diagnostics.
+Synthetic defaults: similarity Top-K 4, context budget 5,000 UTF-16 code units, and output limit 4,096 tokens. Configure with `ASK_TOP_K`, `ASK_MAX_CONTEXT_CHARS`, `ASK_MAX_OUTPUT_TOKENS`, and `ASK_DEBUG`.
 
-`ASK_DATASET` accepts `synthetic` or `tailwind`, with `synthetic` as the default. `tailwind` currently fails closed before provider construction: the pinned documentation repository says it is not open-source licensed and describes its source as educational/minor-fix material. The separate Tailwind framework's MIT license does not apply to its docs. Permission for external AI processing has not been established. The Tailwind mode's existence does not authorize transmission and there is no silent fallback. The local corpus remains Git-ignored. A future enablement requires clear rights for this use and separate developer approval for provider transmission.
+A local Tailwind CSS v4.3 snapshot is ignored by Git. Its documentation repository is distinct from the framework’s MIT license, and permission for external AI processing has not been established. Tailwind dataset mode therefore fails closed before provider setup; it is not transmitted or silently substituted. The root MIT license applies to this project’s original code and educational fixtures, not third-party Tailwind documentation.
 
-For Tailwind citations, URLs are derived only for the 56 filenames in the pinned manifest and point to official `tailwindcss.com/docs/{slug}` pages; model-provided URLs are never accepted. The current synthetic files have no official Tailwind URLs.
+Live synthetic mode sends the approved fixture chunks for embedding and sends each question with selected context for generation. Check your Gemini project’s model availability, pricing, quota, and data-handling terms before use.
 
-Live requests in synthetic mode send those approved chunks during initialization and each question plus selected context during answering. Gemini's current terms say unpaid-tier prompts/responses may be used to improve products and may be human reviewed; paid-tier content is not used for product improvement but may be logged temporarily for safety. Confirm the active project tier, model availability, pricing and account-specific quotas before use. See the official [Tailwind docs repository license statement](https://github.com/tailwindlabs/tailwindcss.com#license), the distinct [framework MIT license](https://github.com/tailwindlabs/tailwindcss/blob/main/LICENSE), Gemini [terms](https://ai.google.dev/gemini-api/terms), [pricing](https://ai.google.dev/gemini-api/docs/pricing), and [rate limits](https://ai.google.dev/gemini-api/docs/rate-limits). Public docs availability or an AI-friendly endpoint does not itself establish permission to submit the content to a provider. Prompt instructions and citation-ID validation do not guarantee grounding, prompt-injection resistance, or factual correctness.
-
-### Live MVP smoke note
-
-The developer reports a successful live smoke test with six questions. Some answers were partial, and some questions received unexpected abstentions. This confirms the interactive request path ran in that session; it is not an answer-quality evaluation. The question/answer transcript and dataset-specific results were not recorded.
-
-The answer instructions now prefer a supported partial answer over an all-or-nothing abstention: describe what the context supports, state what it does not establish, and use `not_found` only when no meaningful part can be answered. Structured-output parsing, schema validation, provider request failures, and citation validation are surfaced as distinct safe diagnostics when the error type or status allows that distinction.
-
-## MVP Architecture and Verification Status
-
-At startup, Ask the Docs verifies the exact four-file synthetic fixture allowlist and SHA-256 hashes, loads Markdown, creates LangChain Documents, splits by headings, preserves complete fenced examples, embeds chunks once in batches, and builds an in-memory `MemoryVectorStore`. Each question is embedded once for similarity Top-K retrieval (default K=4), formatted into a bounded context (default 5,000 UTF-16 code units), passed with the question to the Gemini chat model, validated against the Zod answer schema, and checked so citations resolve only to included source IDs. Empty context skips generation. Sources and headings remain application data and are shown with the answer.
-
-The expanded original dataset has passed offline build, automated-test, fixture-hash, outbound-guard, retrieval, formatting, and fake-model integration checks. It still contains four files and 12 chunks; the current offline grid context is 2,718 code units for similarity retrieval. **The expanded dataset and updated prompt have not yet been tested with live Gemini requests.** The previously reported six-question live MVP smoke test predates this documentation expansion and does not verify current answer quality.
-
-Known limitations: the synthetic corpus is small and selective; nearest-neighbor retrieval always returns available matches and has no relevance threshold; prompt instructions and citation-ID checks do not prove factual grounding or claim-level citation support; the vector store is in-memory and is rebuilt each session; and provider availability, quota, pricing, and account terms can affect live use. The full local Tailwind CSS documentation snapshot remains excluded from Git and disabled for provider transmission because external-processing permission has not been established. Retrieval/generation evaluations and LangSmith are deferred to a future development session.
-
-The root MIT license covers original application code and project-authored synthetic fixtures. It does not license or grant rights to the third-party Tailwind CSS documentation snapshot; that local corpus is excluded from Git and provider transmission.
-
-## LangChain
-
-LangChain provides reusable components for building language model applications. Inputs and outputs depend on the component; in this project, `@langchain/core` supplies the `Document` type used to represent text and metadata. The key takeaway is to pass data between steps in a consistent structure.
-
-## Phase 1: Document Ingestion
-
-Document ingestion reads source files for later processing. Its input is a documentation directory containing Markdown or MDX files; its output is `LoadedFile` objects with each relative path and UTF-8 content. The loader searches nested directories, sorts paths for repeatable results, and returns an empty list when no matching files exist.
-
-## Phase 2: LangChain Documents
-
-This phase converts each `LoadedFile` into a LangChain `Document`. The input is the raw file list; the output is one Document per file, with unchanged text in `pageContent` and the relative path in `metadata.source`. Documents provide a standard text-and-metadata shape for later RAG steps.
-
-## Phase 3A: Dataset Preparation
-
-Dataset preparation selects source documents for later processing. Its input is a focused list of pages from one upstream snapshot; its output is a local MDX corpus and a manifest recording the source, version, commit, selection, count, and license note. Pinning a commit makes the dataset reproducible. The Tailwind documentation repository is not open-source licensed; its README describes the source as available for educational purposes and minor fixes. The corpus stays local and Git-ignored. This is separate from the MIT-licensed Tailwind framework, and does not establish rights for external AI processing. Raw MDX retains app-specific imports, JSX components, and code examples that later chunking must account for.
-
-## Phase 3B: Heading-Based Chunking
-
-Chunking divides large Documents into smaller text sections for later retrieval. This phase splits at Markdown ATX headings outside backtick and tilde code fences. A heading stack builds each chunk's `headingPath`; chunks preserve source metadata and exact content, and add a per-document `chunkIndex`. The custom splitter does not impose size limits or overlap, so long sections can remain large and raw MDX/JSX can add retrieval noise.
-
-On the local Tailwind dataset, 56 Documents produce 563 chunks; 215 chunks exceed 1,000 characters and the largest is 44,542 characters. Tests also verify exact content reconstruction for every dataset Document.
-
-## Phase 3C: Hybrid Recursive Chunking
-
-Hybrid chunking keeps heading-based sections intact when they fit and recursively splits only oversized sections. LangChain's `RecursiveCharacterTextSplitter` prefers paragraph breaks, then line breaks, spaces and characters. Each final Document retains its source, title, heading path and original section index, plus zero-based `partIndex` and `partCount`. A 1,000-character limit and 150-character overlap are configurable defaults. On the local corpus, 56 Documents become 563 heading chunks, of which 215 require splitting, producing 1,246 final chunks (0 over the limit). Recursive output totals 691,147 characters versus 663,456 before splitting. Small sections pass through exactly; recursive splitting trims some boundary whitespace and its measured adjacent suffix/prefix overlap varies (0â€“148 characters; 343 of 683 part pairs had no exact boundary match). Adjacent parts therefore should not be concatenated as exact source reconstruction. MDX components and fenced examples remain raw text, and long code blocks may be divided.
-
-## Phase 3D: Chunking Experiments
-
-Controlled experiments reuse the same Documents and heading sections while changing chunk size or overlap. The table compares observed character-based output; it does not measure retrieval accuracy.
-
-| Config | Size / overlap | Sections split | Final chunks | Average / median length | Output chars (net change) | Avg. exact boundary match | Pairs with no match |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| A | 500 / 75 | 324 | 2,122 | 321.18 / 378.5 | 681,537 (+18,081) | 14.93 | 945 / 1,559 (60.62%) |
-| B | 1,000 / 150 | 215 | 1,246 | 554.69 / 554.5 | 691,147 (+27,691) | 42.44 | 343 / 683 (50.22%) |
-| C | 1,500 / 225 | 115 | 950 | 730.06 / 662.5 | 693,558 (+30,102) | 79.54 | 183 / 387 (47.29%) |
-| D | 1,000 / 0 | 215 | 1,214 | 543.12 / 542.5 | 659,351 (-4,105) | 0.04 | 647 / 651 (99.39%) |
-
-Larger size settings produced fewer, longer chunks. Comparing B with D isolates overlap at the same size: B produced 32 more chunks and 31,796 more output characters. Boundary matches are longest exact suffix/prefix strings in adjacent parts, averaged with zero matches included; they do not prove shared source offsets. D had four such matches despite zero configured overlap, which can happen coincidentally. Heading-only and fragmented-code counts are heuristics; the experiment flagged 63 heading-only chunks in each configuration and many possible fragmented MDX/code chunks. These measurements support inspection of chunking trade-offs, not a choice of best retrieval configuration.
-
-All four configurations stayed within their size limits. The heuristic flagged 978, 573, 353 and 549 fragmented-code/MDX candidates for A through D; these counts help select examples for manual review, not score content quality. A one-character `}` part also remained in the largest reference section.
-
-## Phase 4A: Embeddings
-
-An embedding model maps each text input to a numerical vector. Unlike a generative language model, it represents text rather than writing an answer. LangChain's provider integration exposes `embedDocuments()` for a list of source texts and `embedQuery()` for one query; this experiment uses Google's `RETRIEVAL_DOCUMENT` and `RETRIEVAL_QUERY` tasks with `gemini-embedding-001` and 3,072 dimensions. Vector dimensions give the vector's length, and magnitude is its Euclidean norm.
-
-Configure `GOOGLE_API_KEY` in a local `.env` file (never commit it). `.env.example` shows the empty setting. Run `npm run experiment:embeddings` to embed only five built-in sample texts and one query. Tests use local vectors and do not call the API.
-
-One live run returned five document vectors for five texts and one query vector, each with 3,072 finite values and consistent dimensions. All six magnitudes were approximately 1 (reported as 1.000000). For unit-length vectors, cosine similarity equals their dot product; this phase does not calculate similarity. Document embedding took 2,504.83 ms and query embedding took 475.08 ms in this single run; these are observations, not general performance guarantees. The first eight values were:
-
-| Input | First eight vector values |
-| --- | --- |
-| Tailwind CSS grid layout | `[-0.018446906, -0.002705746, -0.014912554, -0.09322369, -0.004701685, 0.013854688, -0.005838401, -0.004203882]` |
-| Create three equal columns | `[-0.013737525, 0.0012083224, 0.0139137, -0.058733277, -0.0026888077, 0.010330701, 0.020900862, -0.0033801848]` |
-| Change the font size | `[0.0164718, -0.013440909, 0.008508129, -0.0707843, -0.011066004, 0.0189921, -0.008148812, 0.013630214]` |
-| Use responsive breakpoints | `[0.00076260685, -0.0028349904, -0.005688152, -0.089751594, 0.0050018188, 0.014408049, 0.00087308086, -0.009435887]` |
-| Center elements using flexbox | `[-0.010776848, -0.008470254, 0.006702442, -0.07502499, 0.0054757884, 0.021714713, 0.007541456, -0.019961454]` |
-| How can I arrange elements in columns? | `[-0.007888706, -0.009205813, 0.017365409, -0.05755307, -0.015319826, 0.020857172, -0.017886864, -0.0047483486]` |
-
-These values are provider outputs from one run; this phase does not compare semantic similarity or evaluate retrieval quality.
-
-## Phase 4B: Similarity and Brute-Force Search
-
-The dot product combines corresponding vector components; its value depends on vector magnitudes. Cosine similarity divides the dot product by both vector magnitudes, so it compares direction and supports vectors that are not normalized. For unit-length vectors, cosine similarity equals the dot product. Euclidean distance measures straight-line distance and ranks closer vectors first. These metrics require compatible vector dimensions; cosine similarity is undefined for a zero vector.
-
-Top-K search scores each query against every document vector, sorts the scores, and returns the first K results. This brute-force approach is useful for a small dataset, while its work grows with the number of documents and vector dimensions. Similarity scores are not probabilities or answer-quality estimates. An unrelated query still receives a ranking; this experiment does not use a threshold to detect out-of-domain questions.
-
-Run `npm run experiment:similarity` to generate the five document embeddings once and reuse them for four query embeddings. Automated tests use local vectors only. In one live run, document embedding took 1,000.15 ms. All three metric rankings agreed for every query, and no score pairs fell within the 1e-9 near-tie tolerance. The near-unit vectors measured in Phase 4A explain the cosine/dot agreement; their maximum score difference here was 3.430e-8.
-
-| Query | Top-1 | Top-3 | Ranking (cosine, dot, Euclidean) | Query embed / local rank (ms) | Max cosine-dot difference |
-| --- | --- | --- | --- | ---: | ---: |
-| Columns | Create three equal columns | Create three equal columns; Center elements using flexbox; Tailwind CSS grid layout | 2 > 5 > 1 > 4 > 3 | 458.88 / 3.04 | 2.548e-8 |
-| Text size | Change the font size | Change the font size; Use responsive breakpoints; Create three equal columns | 3 > 4 > 2 > 5 > 1 | 443.79 / 1.90 | 3.139e-8 |
-| Mobile layouts | Use responsive breakpoints | Use responsive breakpoints; Tailwind CSS grid layout; Change the font size | 4 > 1 > 3 > 2 > 5 | 425.43 / 2.74 | 3.430e-8 |
-| Japan capital | Change the font size | Change the font size; Use responsive breakpoints; Center elements using flexbox | 3 > 4 > 5 > 2 > 1 | 474.37 / 2.36 | 2.234e-8 |
-
-The first three queries ranked the expected sample text first. None of the five samples answers the Japan question, but brute-force search still returns a ranked list. Similarity scores are not probabilities or guarantees of answer correctness. One small experiment cannot establish a reliable relevance threshold, and this experiment uses none. The measured API and local times are from a single run, not performance guarantees.
-
-## Phase 4C.1: Document Embedding Service
-
-The document embedding service injects a provider that maps document text to vectors. It validates the full input before API calls, then embeds configurable batches sequentially (default size 20) using unchanged `pageContent`. Each fully validated batch is associated with its original `Document`; `EmbeddedDocument` retains that object reference, preserving identity but not guaranteeing deep immutability. Expected dimensions are configurable (3,072 for the current Gemini setup); vectors must have matching count and dimensions, finite values, and non-zero magnitude. Optional progress is reported after each valid batch; empty input emits no progress, and callback or provider failures stop processing without returning partial results.
-
-Batching here is application-level: sequential service batches do not guarantee sequential work inside a provider for larger batches. In the installed `@langchain/google-genai` 2.3.9 implementation, `embedDocuments()` splits inputs into groups of 100 and sends those groups through `Promise.allSettled`; rejected groups become empty vectors for service validation. Its `@langchain/core` 1.5.3 `AsyncCaller` defaults to six retries and unbounded concurrency. Because handled subrequest failures may be converted to empty vectors before reaching that retry wrapper, it is uncertain which provider failures are retried; these are version-specific findings. This service adds no retries, caching, persistence or rate limiting.
-
-## Phase 4C.2: Controlled Embedding Integration
-
-The offline integration command, `npm run experiment:document-embedding`, runs the full local file-to-chunk pipeline and injects a deterministic four-dimensional fake provider. Fake vectors are text-dependent test values, may collide, and are not semantic embeddings. The offline command does not import or initialize Gemini and makes no external calls. It verifies manifest file selection, document-vector association and service progress. The pinned dataset run verified 56 files, 56 Documents, 563 heading chunks, 1,246 final chunks and 1,246 associated four-dimensional fake vectors. It processed 63 sequential application batches (62 batches of 20, then 6), verified all 63 progress events, and completed in 62.41 ms in this run. Timing varies by machine and run.
-
-The separate `npm run experiment:document-embedding:live` command is restricted to four original synthetic Markdown fixtures about layout, responsiveness and typography. It checks the fixture allowlist and exactly 12 chunks before constructing the Gemini client. It never loads the Tailwind corpus. The live mode uses `gemini-embedding-001`, `RETRIEVAL_DOCUMENT`, 3,072 dimensions and application batches of 5, 5 and 2. One authorized live run completed: 4 files, 4 Documents, 12 heading chunks and 12 final chunks produced 12 vectors of 3,072 dimensions. The three service-level application batches were 5, 5 and 2; validated progress reached 5/12, 10/12 and 12/12. Finite values, non-zero magnitudes, original document order and identity, metadata identity and positional content association passed checks. These checks establish pipeline association, not semantic correctness. Batch elapsed times were 1,296.77 ms, 915.27 ms and 652.43 ms; total service embedding time was 2,864.51 ms. End-to-end preparation time was not measured separately. Timings are from one run, not a benchmark. These are three application calls; underlying HTTP attempts and provider retries were not instrumented, and batch times are not individual request timings. No complete vectors or document text were printed or persisted.
-
-Application batches are separate from Google's discounted Batch API; this integration uses standard embedding requests. Google currently lists `gemini-embedding-001` standard input as free on the eligible free tier or $0.15 per million input tokens on the paid tier. Google lists free-tier input as eligible for product improvement and human review; paid-tier prompts are not used to improve products, though limited safety logging applies. Only synthetic text is sent in live mode. [Pricing](https://ai.google.dev/gemini-api/docs/pricing); [Gemini API terms and data use](https://ai.google.dev/gemini-api/terms)
-
-Rate limits include requests per minute, input tokens per minute and requests per day; they vary by model, project and account tier. Check the active project limits in AI Studio rather than assuming a quota. The service has no persistent storage, rate limiter or custom retry behavior. [Rate limits](https://ai.google.dev/gemini-api/docs/rate-limits)
-
-## Phase 5A: Memory Vector Store
-
-A `VectorStore` abstraction accepts Documents and an embedding provider, then stores text/vector associations for later operations. A vector store is a component interface; it may be backed by memory or a database. `MemoryVectorStore` from `@langchain/classic` 1.0.63 keeps records in process memory and uses exact linear cosine comparisons by default. Its contents are ephemeral, so it is useful for learning and small demos rather than durable storage.
-
-The injected provider implements `EmbeddingsInterface` (`embedDocuments()` and `embedQuery()`). `fromDocuments()` creates a store and embeds its Documents; `addDocuments()` embeds Documents into an existing store; `addVectors()` accepts precomputed vectors paired to Documents by array position and skips embedding. That makes `addVectors()` suitable for the existing document embedding service output. The experiment used `memoryVectors` to inspect stored content, vectors and metadata; this public property is specific to `MemoryVectorStore` and must not become a dependency of the general RAG architecture. Checks compare values and order without assuming stored Document object identity.
-
-| Experiment | Stored records | `embedDocuments()` calls | `embedQuery()` calls | Texts processed |
-| --- | ---: | ---: | ---: | ---: |
-| Empty store | 0 | 0 | 0 | 0 |
-| `fromDocuments()` | 3 | 1 | 0 | 3 |
-| `addDocuments()` | 3 | 1 | 0 | 3 |
-| `addVectors()` | 3 | 0 | 0 | 0 |
-| Same `addDocuments()` input inserted twice | 6 | 2 | 0 | 6 |
-
-All three synthetic records retained their expected content, metadata, input order and positional three-dimensional test vectors. Repeated insertion appends duplicate records, so insertion is not idempotent. Fake vectors are fixed fixtures, not semantic embeddings. The installed implementation does not validate vector/document counts or dimensions in `addVectors()`; callers must provide aligned vectors and documents. An optional stored `id` field does not provide ID-based deduplication or deletion. This phase does not add production validation, persistence, a database or search behavior.
-
-`@langchain/classic@1.0.63` is the only new direct dependency and is compatible with the existing `@langchain/core@1.5.3`. It declares eight runtime dependencies, including `@langchain/openai` and `@langchain/textsplitters`; the experiment calls neither integration. Run it offline with `npm run experiment:vector-store`.
-
-## Phase 5B: Vector Similarity Search
-
-Text-based `similaritySearch()` embeds a query and returns Documents; `similaritySearchWithScore()` embeds it and returns Document/score pairs. `similaritySearchVectorWithScore()` accepts a vector directly and returns the same pairs without embedding a query. In `@langchain/core@1.5.3`, both text methods default to K=4. Each text invocation makes one `embedQuery()` call, including on an empty store; vector search makes none. Scores are cosine similarity (higher first), not probabilities or measures of actual relevance.
-
-MemoryVectorStore filters Documents with an implementation-specific predicate before ranking and Top-K. Filtering therefore can return a lower-ranked eligible record that would be absent from unfiltered Top-K. Metadata filtering does not replace authorization. The installed implementation does not validate K: K=0 returns 0, K=-1 returns all but the last candidate, K=1.5 returns 1, NaN returns 0 and Infinity returns all candidates. These are observed JavaScript slice behaviors, not recommended inputs. K=5 on three records returns three; empty searches return none. Similarity ties have no documented ordering guarantee, so comparisons check full tied membership/scores and require only a strictly higher score to remain at a tied Top-K boundary.
-
-Run `npm run experiment:vector-search` for the deterministic synthetic experiment. For the grid query, the three methods returned `grid-layout > flexbox-layout > typography`; each text call embedded once, vector search did not embed, and no search embedded documents. Default K returned all three records. Category filters returned two layout records, one typography record and no records for a missing category. Excluding the highest-scoring grid record before K=2 returned flexbox and typography, confirming filtering precedes Top-K. An empty store returned no documents while the two text methods still made two query embedding calls.
-
-The manual Phase 4B cosine implementation and MemoryVectorStore agreed on all four query rankings. Rankings and manual scores were: grid query: grid 0.999578610238, flexbox 0.972329088305, typography 0.255813953488; flexbox query: flexbox 0.993786211010, grid 0.956521739130, typography 0.428390832959; typography query: typography 0.999578610238, flexbox 0.443381540297, grid 0.289855072464; unrelated query: typography -0.747087367638, grid -0.764552851543, flexbox -0.879882690128. Maximum absolute score differences were 3.331e-16 (grid), 1.110e-16 (flexbox), 5.551e-17 (typography) and 3.331e-16 (unrelated), all within 1e-9; there were no discrepancies. Rankings also remained unchanged when insertion order was reversed for the non-tied grid fixture. The unrelated query returned all three records with negative scores. Nearest-neighbor search still returns a ranking without a threshold.
-
-All vectors are fixed synthetic fixtures, not semantic embeddings. The experiment demonstrates API and score mechanics only; it does not establish real semantic retrieval quality. MemoryVectorStore is ephemeral and linear. Its score ties and filter syntax/order should not be assumed for other stores. No retriever, persistence, LLM or external provider is used.
-
-## Phase 5C.1: Knowledge Base Initialization
-
-`initializeKnowledgeBase(directory, options)` composes the existing file loader, Document transformer, heading splitter, recursive splitter, batched document embedding service and `MemoryVectorStore.addVectors()`. This ingestion path embeds chunks once, validates and associates each vector with its Document, then submits the pairs to a fresh in-memory store. Querying is a separate path: an injected query provider supplies query vectors through MemoryVectorStore. The service does not initialize Gemini or embed queries during ingestion.
-
-The document provider uses the existing narrow `EmbeddingProvider`; the separate query provider must implement the installed LangChain `EmbeddingsInterface<number[]>`. Callers must ensure both providers use compatible embedding spaces and dimensions. Matching dimensions alone do not establish compatible spaces. Existing 1,000-character/150-overlap chunking defaults and the embedding service's batch size default remain in effect; optional splitter and batch settings pass through to those components.
-
-Initialization fails for directories with no Markdown/MDX files, datasets with no usable chunks, or existing embedding-service validation/provider errors. A store is returned only after ingestion and `addVectors()` complete. Each call creates an independent, ephemeral store. Statistics report loaded files, source documents, heading sections, final chunks, embedded documents and submitted vectors; submitted vector counts are not independent verification of stored records.
-
-Offline integration tests use temporary original Markdown/MDX fixtures and deterministic fake providers. The successful fixture run loaded 2 files into 2 Documents, 2 heading sections and 2 chunks, embedded 2 chunks in one provider call, and submitted 2 vector/Document pairs. Initialization made no query-provider calls; two subsequent searches made two query calls and no additional document calls. Tests also cover independent stores, optional configuration, public search ordering and metadata, empty/whitespace inputs, loader failures and embedding failures. The seven focused tests pass without external calls or Tailwind corpus input. The existing full test suite includes separate local corpus-dependent tests; no corpus contents are sent externally.
-
-## Phase 5C.2: Complete Knowledge Base Experiments
-
-`npm run experiment:knowledge-base` runs the pinned corpus through `initializeKnowledgeBase()` with deterministic four-dimensional fake providers. On the verified local dataset, it loaded 56 files and Documents, produced 563 heading sections and 1,246 final chunks, embedded 1,246 Documents, submitted 1,246 vectors and independently verified 1,246 `MemoryVectorStore` records. Document embedding used 63 application calls (62 batches of 20, then 6). Initialization used no query calls; four Top-5 searches made four query calls and no additional document calls. All four searches returned five records and agreed with the existing manual cosine rankings and scores within 1e-9; the largest observed absolute score difference was 5.551e-16. Initialization took 58.98 ms in the recorded run; search times were 2.50, 1.68, 0.74 and 0.39 ms. Timings vary by run. Fake-vector rankings validate plumbing only and do not indicate semantic relevance.
-
-The live experiment uses Decorator-style guarded providers around the Gemini document and query providers. Before forwarding any document batch, the guard checks exact text, expected order and batch length against the fixed preflight sequence. It also rechecks the exact four-file allowlist and pinned SHA-256 hashes of raw fixture bytes before each provider call. The five approved query strings are allowlisted; the query provider rejects document embedding. Successful document application batches must be 5, 5 and 2 for exactly 12 preapproved chunks. Application-level calls are not HTTP request or retry counts. If a later request fails, previously approved requests already sent cannot be undone.
-
-SHA-256 protects the reviewed fixture bytes against accidental or unapproved edits. There remains a time-of-check to time-of-use race if files change immediately after a guard check; per-batch text matching prevents changed chunk text from being forwarded, and the next preflight rejects changed files before another batch. The live experiment was attempted twice and failed with a generic sanitized error. Neither attempt confirmed ingestion, completed provider calls, or retrieval results; no live result is reported as complete.
-
-The API review on 2026-12-09 found `gemini-embedding-001` still available for text-only embeddings. Google lists standard input as free on eligible free-tier use and $0.15 per million tokens on paid-tier use. Unpaid-service content may be used to improve products and reviewed by humans; paid-service prompts are not used for product improvement but have limited safety/security logging. RPM, TPM and RPD limits vary by project/model/tier, so check the active project's limits in AI Studio before live execution. Only the four synthetic fixture files and five fixed questions are intended for that run. [Embeddings](https://ai.google.dev/gemini-api/docs/embeddings), [pricing](https://ai.google.dev/gemini-api/docs/pricing), [rate limits](https://ai.google.dev/gemini-api/docs/rate-limits), [Gemini API terms](https://ai.google.dev/gemini-api/terms).
-
-## Phase 5C.3: Safe Diagnostics
-
-An environment variable is process configuration; a `.env` file is only read when the runtime or a loader is explicitly configured to read it. The live knowledge base command now uses Node's `--env-file-if-exists=.env` option, and reports a fixed configuration-error category when the API key is missing or empty. Environment files remain local and must never be committed.
-
-Failures are classified from trusted structured properties only: configuration error, authentication, permission, invalid request, rate limit or quota, provider unavailable, network failure, guard rejection, invalid provider response, or unknown. Diagnostics include a fixed execution stage, validated numeric HTTP status when directly available, completed stages, elapsed time, provider counters, and known batch/query indexes. Batch and query indexes are one-based. Attempted means the guard was entered; forwarded means the guarded provider call began; fulfilled means its promise resolved; validated means the embedding service accepted the returned vectors. Fulfilled calls are not HTTP-success counts, and application calls do not reveal SDK retries or HTTP request totals. A 429 status cannot distinguish rate limit from quota. Counts use zero when known and `null` when unavailable. Output is assembled from approved fields; error messages, objects, bodies and vectors are omitted.
-
-This provides basic experiment observability while retaining uncertainty. The Google embedding integration can turn rejected document batch requests into empty vectors, after which the embedding service reports an invalid provider response without the original status. The causes of the two earlier live failures remain unconfirmed. The live command's missing environment-file loading was fixed, and two later authorized runs completed successfully. Offline fake-provider tests cover safe classification, counters, status validation, failure stages and secret suppression. No new dependency was added.
-
-The latest successful synthetic-only live run used `gemini-embedding-001`, 3,072 dimensions, `RETRIEVAL_DOCUMENT`/`RETRIEVAL_QUERY`, batch size 5 and Top-3. It loaded 4 files into 4 Documents, 12 heading sections and 12 chunks; 12 embeddings were validated at 3,072 dimensions, and 12 vectors were submitted. Initialization took 2,497.18 ms. The document guard recorded 3 attempted, 3 forwarded and 3 fulfilled provider calls. Searches recorded 5 attempted, 5 forwarded and 5 fulfilled query-provider calls, with no additional document embedding calls. Average search duration was 439.47 ms. These are application-level promise counts, not HTTP request or SDK retry counts. The completed run did not independently inspect `memoryVectors`, so the stored-record count was not independently verified.
-
-| Question | Expected source / rank | Top-3 source · heading metadata · similarity score | Search |
-| --- | --- | --- | ---: |
-| How can I arrange elements in columns that share available space? | `grid-layout.md` / 1 | `grid-layout.md` · Choosing track sizes · 0.69701088; `flex-layout.md` · Distributing available space · 0.69683879; `grid-layout.md` · Placing items across tracks · 0.69373845 | 444.97 ms |
-| How can I center items using flexbox? | `flex-layout.md` / 1 | `flex-layout.md` · Creating a flex row · 0.69870463; `flex-layout.md` · Distributing available space · 0.67588548; `flex-layout.md` · Allowing items to wrap · 0.66163906 | 425.06 ms |
-| How should a layout adapt on a smaller screen? | `responsive-layout.md` / 1 | `responsive-layout.md` · Choosing breakpoint conditions · 0.76675046; `responsive-layout.md` · Starting with a narrow viewport · 0.76533344; `typography.md` · Adjusting text for small screens · 0.74202104 | 434.50 ms |
-| How should text size adapt on a small screen? | `typography.md` / 1 | `typography.md` · Adjusting text for small screens · 0.75995360; `typography.md` · Establishing a type scale · 0.70514244; `responsive-layout.md` · Choosing breakpoint conditions · 0.70409517 | 437.67 ms |
-| What is the capital of Japan? | No expected source | `typography.md` · Establishing a type scale · 0.52831887; `flex-layout.md` · Distributing available space · 0.51934239; `typography.md` · Setting readable line length · 0.51916810 | 455.16 ms |
-
-For the four answerable questions, expected-source Hit@1 was 4/4, Hit@3 was 4/4 and mean reciprocal rank was 1.0. Hit@K counts questions whose expected source filename appears among the first K results; reciprocal rank uses the first expected-source position. These are source-level measures: Top-3 returns chunks, so multiple results may come from one file, and a matching filename does not establish that the best supporting chunk was retrieved or that it answers the question. Related topics can overlap: the grid question ranked both grid and flex chunks at the top, with scores 0.69701088 and 0.69683879. Top-K always returns the nearest available chunks and does not establish relevance. The unrelated Japan query also returned three nearest neighbors; no threshold was used. These five queries over four synthetic files are not comprehensive retrieval accuracy evidence or a general relevance guarantee.
-
-Ingestion embeds and stores document chunks once; retrieval embeds each question with `RETRIEVAL_QUERY` and searches the stored vectors rather than re-embedding documents. The experiment demonstrates that pipeline separation and observed ranking behavior, but its small synthetic evaluation cannot establish retrieval quality for a broader corpus.
-
-## Phase 6A: First Retriever Experiment
-
-A LangChain retriever is a Runnable interface for fetching Documents from a data source. `BaseRetriever` provides `invoke(question)`, while `VectorStoreRetriever` connects that interface to a vector store. `MemoryVectorStore.asRetriever({ k, filter })` constructs the adapter; creation does not embed anything. Each invocation calls the vector store's text similarity search, which embeds the query once and returns Documents. The installed `VectorStoreRetriever` default is K=4; this is explicitly verified from its configuration, although the three-record fixture can return at most three Documents. A metadata predicate filters eligible Documents before ranking and Top-K in this implementation.
-
-Run `npm run experiment:retriever` to compare retriever invocation with direct `similaritySearch()` over the same `addVectors()`-populated store and deterministic natural-language-to-vector mapping. The grid question returned `grid-layout > flexbox-layout > typography` through both paths, with identical record IDs, content and metadata. A separate `similaritySearchWithScore()` reference returned cosine scores 0.999578610238, 0.972329088305 and 0.255813953488; standard retriever results are Documents only and carry no score. K=1, 2, 3 and 5 returned 1, 2, 3 and 3 records; default K was 4 and returned the store's three available records. The K=1 typography filter returned typography even though grid was the top unfiltered match, demonstrating filter-before-Top-K behavior.
-
-Creation made zero embedding calls. Each text search or invocation made one query embedding call; repeated invocations and multiple retrievers reused the stored document vectors, with no document embedding calls or duplicate insertion. An empty-store retriever returned no Documents but still embedded its query once. The unrelated query returned three nearest Documents despite being unrelated. A deterministic query-provider error propagated from `invoke()` unchanged with one application-level query call and no application retry; this count does not measure HTTP retries inside a provider SDK. At this Phase 6A revision, MemoryVectorStore MMR support was identified from the installed package but left untested; the separate Phase 6B experiment below covers it.
-
-These fixed vectors and query mappings demonstrate API behavior, not semantic retrieval quality. Nearest-neighbor results always rank available records; no relevance threshold is applied. Filtering behavior and score exposure are vector-store-specific, and a retriever's Documents-only output should not be mistaken for scored search output.
-
-## Phase 6B: Maximum Marginal Relevance
-
-Ordinary similarity Top-K can return near-duplicate passages when several high-ranking vectors are close to one another. MemoryVectorStore's MMR retriever first forms a query-similarity candidate pool of `fetchK` documents, then greedily selects the first highest-query-similarity document and continues by maximizing `lambda × query cosine − (1 − lambda) × maximum cosine to an already selected document`. `k` controls the final result count, `fetchK` limits which documents can be selected, and `lambda` trades off query relevance against redundancy. Filtering happens before candidate ranking and the `fetchK` limit in this installed store.
-
-Run `npm run experiment:mmr` for the offline eight-document synthetic fixture. Similarity K=3 selected three grid-column documents (average query cosine **0.967050**, average pairwise cosine **0.996631**, relevant topic coverage **1/3**). MMR K=3, fetchK=8, lambda=0.5 selected `grid-template-columns > responsive-breakpoints > grid-gap` (average query cosine **0.870952**, average pairwise cosine **0.781918**, relevant coverage **3/3**). These examples illustrate the trade-off: lambda=0.75 and 1 selected the same redundant grid set, while lambda=0 and 0.25 selected the unrelated font-weight record. Lambda=0.5 is not universally better; outcomes depend on the vectors and corpus.
-
-| Configuration | Selected record IDs | Avg. query cosine | Avg. pairwise cosine | Relevant coverage | Unrelated selected |
-| --- | --- | ---: | ---: | ---: | --- |
-| Similarity K=3 | grid-template-columns; equal-width-grid-columns; grid-columns-example | 0.967050 | 0.996631 | 1/3 | No |
-| MMR lambda=0 | grid-template-columns; font-weight-utilities; grid-gap | 0.667434 | 0.596561 | 2/3 | Yes |
-| MMR lambda=0.25 | grid-template-columns; font-weight-utilities; mobile-first-grid | 0.675981 | 0.412750 | 2/3 | Yes |
-| MMR lambda=0.5 | grid-template-columns; responsive-breakpoints; grid-gap | 0.870952 | 0.781918 | 3/3 | No |
-| MMR lambda=0.75 or 1 | grid-template-columns; equal-width-grid-columns; grid-columns-example | 0.967050 | 0.996631 | 1/3 | No |
-| MMR fetchK=3 | grid-template-columns; equal-width-grid-columns; grid-columns-example | 0.967050 | 0.996631 | 1/3 | No |
-| MMR fetchK=5 | grid-template-columns; responsive-breakpoints; equal-width-grid-columns | 0.936887 | 0.892287 | 2/3 | No |
-| MMR fetchK=8 | grid-template-columns; responsive-breakpoints; grid-gap | 0.870952 | 0.781918 | 3/3 | No |
-
-The independent experiment-local greedy reference agreed with the installed implementation on all non-tied configurations. Its baseline trace chooses `grid-template-columns` first, then `responsive-breakpoints` (objective **0.008686**) and `grid-gap` (objective **0.007805**); these objective values are not cosine scores. For the unselected `grid-columns-example` in the first round, query cosine is 0.950618, maximum redundancy is 0.993447, and its MMR objective is -0.021415. The run verifies one query embedding per similarity or MMR invocation, zero document embeddings during addVectors population and searches, zero calls on retriever creation, and reuse across repeated calls. Empty MMR retrieval returns no documents after one query embedding. A filtered K=3, fetchK=3 run excluded all grid-category records before forming the candidate pool and returned responsive-breakpoints, grid-gap and mobile-first-grid.
-
-Average query cosine and average pairwise cosine are set-level evaluation metrics. Average pairwise cosine averages each unordered pair in the returned set; it is not the MMR penalty, which uses each candidate's maximum cosine to the already selected set at every greedy step. Relevant topic coverage is the number of represented categories among grid-columns, responsive-design and spacing, divided by three. Pairwise average is not applicable for fewer than two results; query average is not applicable for an empty result. Category coverage is synthetic source metadata, not a relevance judgment.
-
-In installed `@langchain/core@1.5.3`/`@langchain/classic@1.0.63`, retriever defaults are K=4, fetchK=20 and lambda=0.5 (the latter two default in the store/MMR implementation). fetchK=3 limits selection to the similarity Top-3; fetchK above the eight stored records considers all eight. The installed implementation does not validate invalid values: observed K=0/-1 returned none, K=1.5 returned two, K=NaN returned one and K=Infinity returned eight; fetchK=0/NaN returned none, -1 returned three, 1.5 returned one and Infinity returned three for K=3. Lambda=2 was accepted. These are JavaScript/runtime implementation observations, not supported application inputs. Exact tie order is not a contract; tests check valid membership without imposing an order. The unrelated font-weight vector demonstrates that strong diversity pressure can include a low query-similarity item. Synthetic vectors show mechanics only, do not represent semantic embeddings and cannot establish that MMR or any lambda is generally preferable.
-
-## Phase 6C: Retrieval Service and Knowledge Base Integration
-
-`initializeKnowledgeBase()` remains the ingestion boundary: it loads and splits files, embeds document chunks once, inserts the precomputed vectors and returns a `MemoryVectorStore`. `createRetriever(store, config?)` is a separate lightweight factory that returns LangChain's native `VectorStoreRetriever`; it neither changes the store nor embeds documents. Its discriminated TypeScript configuration separates similarity options from MMR-only `fetchK` and `lambda`. TypeScript helps callers, while runtime validation also rejects malformed JavaScript inputs before calling `asRetriever()`.
-
-Application defaults are similarity with K=4; MMR defaults to K=4, `fetchK=max(20,k)` when omitted and lambda=0.5. Explicit invalid `fetchK < k` is rejected. Optional fields explicitly set to `undefined` use defaults. Filters use the installed `MemoryVectorStore` predicate type and are forwarded to LangChain; filtering is implementation-specific and is not authorization. Similarity and MMR retrievers can share the same initialized store. Both retain native `invoke()` and Runnable composition (`pipe()`) support. Retriever results are Documents without scores; direct scored search remains a separate vector-store API. Query trimming or blank-query rejection is deferred to a future application boundary.
-
-Run `npm run experiment:retrieval-integration` for an offline end-to-end check using the four unchanged synthetic Markdown fixtures. Exact SHA-256 hashes of the twelve complete chunks map to the approved deterministic four-dimensional vectors; unknown or modified chunk content is rejected. The run loaded 4 files and Documents, produced 12 heading sections and chunks, validated and submitted 12 vectors, and independently verified 12 stored records. Initialization made one document-provider batch call of 12 and zero query calls. Creating similarity K=3 and MMR K=3/fetchK=12/lambda=0.5 retrievers made zero calls. Four invocations made four query-provider calls and no document-provider calls; before/after snapshots confirmed content, metadata, IDs and vectors were unchanged.
-
-For the responsive-grid question, similarity returned the three grid chunks (`Defining a grid container`, `Choosing track sizes`, `Placing items across tracks`); MMR returned `Defining a grid container`, then responsive chunks `Starting with a narrow viewport` and `Adapting columns at larger widths`. For the small-screen text question, similarity returned `Setting readable line length`, `Establishing a type scale`, then the responsive `Adapting columns at larger widths`; MMR returned the first two typography chunks followed by `Adjusting text for small screens`. A separate `pipe()` composition extracted three grid source filenames with one query call and no document re-embedding. Matching vector dimensions alone do not guarantee compatible embedding spaces: production callers must use document and query providers from compatible spaces. These hand-authored synthetic vectors verify wiring and API behavior only, not semantic retrieval quality; MMR is not universally better. Metadata filters do not provide authorization.
-
-## Phase 7A Milestone A: Chat Models and Messages
-
-Embedding models turn text into vectors; chat models accept messages and produce assistant messages. Traditional completion APIs center on a text prompt and text response, while LangChain's `BaseChatModel` extends `BaseLanguageModel` and is a native Runnable. The offline experiment covers `invoke()` and `pipe()` without joining chat generation to retrieval.
-
-`createChatModel()` returns the native `ChatGoogleGenerativeAI` using `gemini-3.5-flash-lite` and the existing `GOOGLE_API_KEY`. It validates a narrow config at runtime as well as by TypeScript: `maxOutputTokens` defaults to 512 and accepts positive safe integers through the selected model's currently published 65,536 output limit. This upper bound is application policy based on published documentation, not a promise that a request will produce that much output. The factory rejects unknown keys and malformed objects, rejects absent or whitespace-only credentials, passes a nonblank key unchanged, sets `maxRetries: 0`, and disables streaming. It does not invoke the model or retain conversation history. Temperature, top-p, top-k and thinking configuration remain at integration/provider defaults.
-
-The offline experiment constructs `SystemMessage`, `HumanMessage`, manual `AIMessage`, `ToolMessage` and `AIMessageChunk` objects. Its synthetic tool call and result share a fixed `tool_call_id`; no tool runs. Structured `AIMessage.content` can be an array of blocks rather than a string. Use public `.text` and `.contentBlocks` accessors instead of assuming string content. Synthetic `id`, usage and response metadata are fixture data; usage metadata is optional and is not presented as Gemini output.
-
-For installed `@langchain/google-genai@2.3.9`, the declared `invoke()` output type is `AIMessageChunk`. Installed source shows the non-streaming GenerateContent mapper constructs an `AIMessage`, while streaming code constructs chunks. A local `AIMessageChunk` implements AI message fields and passes both `AIMessage.isInstance()` and `AIMessageChunk.isInstance()`; those guards overlap. Its class prototype inherits through `BaseMessageChunk`, not `AIMessage`. One successful non-streaming live run with the configured project and model is recorded below; it does not establish compatibility for other accounts, models, versions or streaming.
-
-The experiment uses a test-local `BaseChatModel` fake that captures normalized message snapshots, returns fixed `AIMessage` responses, and can reject deterministically. A string input becomes one HumanMessage; an ordered message array stays ordered. History is explicitly supplied: follow-up-only, three-message history, then follow-up-only again on the same model yields message counts 1, 3, 1, with no implicit history. A separate `pipe()` applies a local text accessor.
-
-`npm run experiment:chat-model` ran offline with the native factory constructor under a synthetic credential while global `fetch` was temporarily replaced with a rejecting stub: the native model was constructed, with zero generation calls and zero intercepted fetch calls. This checks fetch use during construction only; it is not comprehensive network isolation. The experiment never invokes the native model, and all fake-model paths are local, so no provider HTTP request was made. The fake scenarios recorded **7 attempted invocations: 6 fulfilled and 1 rejected**; embedding invocations were zero. This confirms local LangChain behavior only, not Gemini reasoning, memory or service availability.
-
-Gemini 3.5 Flash-Lite supports thinking. Thinking can consume output budget, so a 512-token cap bounds generation but may leave less visible response text or truncate an answer. Google's documented output budget includes thought and answer tokens for thinking models; pricing is based on output including thinking. [Model limits and pricing](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite), [thinking and output limits](https://ai.google.dev/gemini-api/docs/thinking). `maxRetries: 0` disables LangChain AsyncCaller retries; it does not prove every SDK or transport layer has no retry behavior. Successful project/model compatibility remains unverified.
-
-### Phase 7A: Chat Models, Messages and Guarded Live Experiment
-
-Embedding models map text to vectors; chat models accept messages and return assistant responses. LangChain messages include `SystemMessage` for instructions, `HumanMessage` for user input, `AIMessage` for assistant output and `ToolMessage` for tool results. Tool-call IDs connect an assistant's requested call to its result; constructing these messages does not execute a tool. Message `content` may be a string or structured blocks, so use public `.text` and `.contentBlocks` accessors rather than assuming plain text. Usage and response metadata are optional. `AIMessage` and `AIMessageChunk` represent complete and incremental message forms; the Google integration declares `AIMessageChunk` as its output type, while its installed non-streaming mapper produced `AIMessage` in the live run below. This observation is specific to that integration version and non-streaming path.
-
-The chat model factory returns the native `ChatGoogleGenerativeAI` Runnable and holds no conversation state. The application must explicitly include earlier turns in a request. The offline experiment used a deterministic fake `BaseChatModel` to verify message normalization, tool-call association, optional/synthetic metadata, repeated requests, explicit history and `pipe()` composition. It recorded seven fake invocations (six fulfilled, one expected rejection); no provider calls were made. These fake responses verify application input handling, not model reasoning or memory.
-
-The separately guarded live experiment uses one `gemini-3.5-flash-lite` instance from `@langchain/google-genai@2.3.9` with `@langchain/core@1.5.3`, non-streaming, a 512-token output limit and `maxRetries: 0`. It sent only the three fixed synthetic scenarios: a CSS Grid question with a system instruction; a favorite-language question without history; and the same follow-up with a fixed TypeScript conversation explicitly supplied. Calls were sequential, with a fresh 30-second client-side cancellation signal each time. No retrieval or embedding requests were used.
-
-One authorized live run completed all three application-level invocations. All returned runtime `AIMessage` instances (`AIMessage.isInstance()` true, `AIMessageChunk.isInstance()` false), string content with a standardized `text` block, finish reason `STOP`, and no reported truncation. The installed declaration and observed runtime class differ; this single result does not generalize to other providers, versions or streaming modes.
-
-| Scenario | Observed response | Input / output / total tokens | Duration |
-| --- | --- | ---: | ---: |
-| Basic CSS Grid generation | CSS Grid helps a developer arrange web page elements in both rows and columns simultaneously to create complex, two-dimensional layouts. | 22 / 24 / 46 | 4,083 ms |
-| Favorite language without history | You haven't told me your favorite programming language yet! What is it? | 11 / 16 / 27 | 791 ms |
-| Favorite language with explicit history | You said your favorite programming language is TypeScript. | 26 / 9 / 35 | 872 ms |
-
-The same model instance was reused, but generated answers were not appended to later messages. The no-history response indicated insufficient information; with the fixed history supplied, the model identified TypeScript. The example demonstrates explicit application history only and does not prove universal behavior or absence of provider-side state.
-
-The run reported 3 attempted, 3 fulfilled, 0 rejected and 0 unattempted scenarios; aggregate duration was 5,748 ms. Reported usage was 59 input, 49 output and 108 total tokens. Thinking-token usage and provider-reported model version were unavailable, not zero or inferred. At the verified Standard paid rates, the known reported-token component is estimated at **$0.0001402** (59 × $0.30/M input plus 49 × $2.50/M output). This is not a billing record or complete cost if separate thinking usage was not surfaced; thinking must not be double-counted if already included in reported output usage. The first call was slower than later calls, but the cause is unknown; this is not a performance benchmark.
-
-The live runner rejects CLI arguments, uses fixed in-code messages, suppresses raw provider errors and stops at the first rejected invocation. Its application call counts do not measure HTTP attempts. `maxRetries: 0` disables LangChain AsyncCaller retries, not necessarily retries in every SDK or transport layer. The 30-second signal is client-side and cannot guarantee remote processing or billing stops. The 512-token cap bounds output but may constrain visible text or yield incomplete output; output usage may include thinking, whose separate count was unavailable here. No output is retried or expanded automatically. The offline tests and live observations establish this project's tested behavior, not comprehensive provider compatibility, answer quality or production latency.
-
-## Phase 7B: Prompt Templates and Prompt Values
-
-LangChain prompt templates describe reusable prompt structure with named inputs; they are separate from JavaScript template literals. `PromptTemplate` creates a string prompt, while `ChatPromptTemplate` creates ordered role-tagged messages. Their `inputVariables` identify template variables. `format()` returns a string, `formatMessages()` returns structured messages, and `invoke()` returns a `PromptValue` Runnable output. `StringPromptValue` can convert to one HumanMessage; `ChatPromptValue` retains its message roles. Installed `@langchain/core@1.5.3` uses `StringPromptValue` and `ChatPromptValue` runtime classes extending `BasePromptValue`.
-
-`npm run experiment:prompt-template` demonstrates `fromTemplate()`, explicit construction, message tuples and fixed messages, template reuse, escaped braces (`{{` and `}}`), and that inserted brace text is not interpolated recursively. In this installed version, missing variables reject, extra input keys are ignored, empty values are accepted, and numeric values are stringified. Normal application inputs should supply all expected string values; permissive behavior is recorded for learning, not relied on as validation.
-
-`partial()` returns a new prompt with some inputs filled. The original remains unchanged, later inputs can be formatted repeatedly, and a caller value overrides a partial value in the installed version. Deterministic function-based partial values are reevaluated each formatting call. Partials are not immutable configuration, security controls or conversation memory. `MessagesPlaceholder` inserts supplied history in order; it does not store or fetch history. Required missing history rejects, empty history inserts nothing, and optional placeholders accept omission. The installed version still lists optional placeholder names in `inputVariables`. It also coerces a single string as one message-like value; application code should supply valid message arrays rather than rely on that permissive behavior. Formatting creates a new output array but preserves supplied `BaseMessage` object instances; it does not deep-clone messages.
-
-Prompt templates are Runnables: the experiment checks local `invoke()`, `batch()` and a simple `pipe()` transformation. These only format prompts and values; they perform no model inference. The same is true of the illustrative RAG template, which formats synthetic context and a question without connecting the retriever or generating an answer. Formatting does not establish factual grounding. Retrieved text is untrusted data; message roles and delimiters alone are not complete security boundaries. This template is illustrative, not the production answer prompt.
-
-The experiment and tests verify these observations against the installed package. See the official LangChain references for [`PromptTemplate`](https://reference.langchain.com/javascript/langchain-core/prompts/PromptTemplate), [`ChatPromptTemplate`](https://reference.langchain.com/javascript/langchain-core/prompts/ChatPromptTemplate), [`MessagesPlaceholder`](https://reference.langchain.com/javascript/langchain-core/prompts/MessagesPlaceholder), and [`PromptValue`](https://reference.langchain.com/javascript/langchain-core/prompt_values). Online reference pages may describe a different package patch version; installed source is used for version-specific behavior.
-
-## Phase 7C: Context Formatting
-
-Context engineering decides which retrieved evidence to include, in what order, within an application budget, while prompt engineering frames the instructions and messages around it. `formatContext()` is a deterministic formatter: it accepts retrieved Documents and returns a labeled `context`, an application-level `sources` mapping, and statistics. It does not retrieve, rank, compress, assess relevance, or generate an answer.
-
-Each included chunk gets a request-local label (`S1`, `S2`, …). Its mapping keeps the source path, optional title and Document ID, copied heading path, zero-based `chunkIndex` and `partIndex`, `partCount`, zero-based retrieval position, and exact included `pageContent`. Retaining evidence makes the mapping self-contained for future citation work, but duplicates content logically alongside the formatted context and therefore adds memory use. The returned types are readonly, but results are not deeply frozen; heading paths are copied so mutating a mapping does not mutate an input Document. In this pipeline, `(source, chunkIndex, partIndex)` identifies a chunk within the current dataset/version; it is not a global ID. Only included documents receive labels. Duplicate or overlapping chunks remain separate evidence and consume budget independently.
-
-The model-facing block contains a source label, JSON-quoted file path, optional title, JSON heading-path array, and the original page content. Blocks use `\n\n---\n\n`; content is not trimmed or rewritten and there is no trailing separator. Chunk indexes and the source mapping remain application data. These labels aid provenance but are not a security boundary: retrieved text is untrusted and may itself contain instruction-like text or label-like delimiters.
-
-The initial application budget is 5,000 JavaScript `String.length` units. This counts UTF-16 code units across the complete serialized context: labels, metadata, JSON escaping, newlines, original content and separators. It is a simple starting policy, not a tuned value or model-token limit. A model context window also accounts for instructions, questions, message framing and output. The formatter preserves retrieval order and selects a whole-document prefix: it stops at the first complete block that cannot fit, without skipping later documents or truncating content. Statistics separate that first non-fitting block from later documents excluded by the stop rule; the first attempted block length excludes the preceding separator, while later blocks are not constructed. Remaining characters do not imply that another block would fit.
-
-Malformed documents fail validation before budget selection. Empty input returns an empty string with no sources; if no valid block fits, the context also remains empty and exclusions explain why. The formatter does not infer relevance or answerability. In the standalone synthetic example, content lengths were 52, 64 and 40 units; header overhead was 100, 86 and 71; complete blocks were 152, 150 and 111 units. The 7-unit separators made the full context 427 units. A 152-unit budget included the first block exactly; 151 excluded it. At 308 units, the first block fit but the second did not, and the later block was excluded by the prefix rule. Zero budget excluded all documents; an empty input returned zero counts and an empty context.
-
-The offline `experiment:context-formatting` command reuses the four original synthetic fixtures, deterministic fake embeddings, the existing similarity and MMR retrievers, and `ChatPromptTemplate`. It makes no model calls or real embedding-provider calls. The four original synthetic fixture files were expanded with original prose and HTML, CSS, and Tailwind examples; they still produce 12 independently verified chunks. Similarity order remains the three grid sections and MMR order remains the expected grid/responsive mix. In the updated fixture snapshot, similarity formats to 2,718 UTF-16 code units and MMR to 2,699. A 1,900-unit budget includes the first two similarity blocks (1,816 units), leaves 84, and excludes the third block (895 units, excluding its preceding separator). Initialization still uses one fake document embedding call, the two searches use two fake query calls, and formatting adds no embedding calls.
-
-The formatter then placed the context and original question into the existing illustrative chat prompt. Its source mapping remained outside the prompt, braces in inserted content remained literal, and empty context formatted as an empty value. This verifies formatting and provenance flow only: delimiters do not prevent prompt injection, formatting does not establish grounding, and these small synthetic fixtures do not establish retrieval quality. The experiment made no real model or embedding provider calls; local deterministic fake embeddings were used for ingestion and the two searches. See the [LangChain JavaScript Document API](https://reference.langchain.com/javascript/langchain-core/documents/Document) and [ChatPromptTemplate API](https://reference.langchain.com/javascript/langchain-core/prompts/ChatPromptTemplate). The installed `@langchain/core@1.5.3` source and tests establish version-specific behavior; [MDN documents that `String.length` counts UTF-16 code units](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/length).
-
-## Phase 7D: Runnables and LCEL
-
-A Runnable is a generic unit of work with input and output types and an execution configuration. The `RunnableInterface` describes the contract, `Runnable` provides common behavior, and concrete components such as retrievers, prompt templates, chat models and `RunnableLambda` implement it. TypeScript generics help check compatible composition at compile time; they do not validate arbitrary runtime input. A `RunnableLambda` wraps an ordinary synchronous or asynchronous function. It does not make that function an AI operation or add conversation memory.
-
-`invoke()` executes one input. `batch()` runs one invocation per input by default, limits concurrency through `RunnableConfig.maxConcurrency`, and returns outputs in input order even when completion order differs. `returnExceptions: true` puts errors into their result positions. The controlled run observed maximum concurrency 1 with `maxConcurrency: 1` and 2 with `maxConcurrency: 2`. For the latter, completion order was `typescript`, `langchain`, `react`, while results stayed in input order. The default run observed three active operations and completion order `langchain`, `typescript`, `react`; that scheduler observation is not a universal guarantee. A rejected batch Promise does not imply cancellation: a controlled test showed already-started and queued work could still finish. The controlled failing inputs each had one attempt and no automatic retry. Batch is not a promise of one provider request. `RunnableConfig` carries execution settings such as tags and metadata separately from business input; installed types also include callbacks, `runName`, `configurable`, `timeout`, `signal`, `recursionLimit`, and `maxConcurrency`. An `AbortSignal` cannot stop arbitrary non-cooperative JavaScript work.
-
-`stream()` returns an async iterable stream. In the installed `@langchain/core@1.5.3`, an ordinary complete-output lambda yielded one chunk. An async-generator lambda yielded the chunks `Learn`, ` LangChain`, and ` step by step`; `invoke()` aggregated them into `Learn LangChain step by step`. There is a typing caveat: the inferred lambda output is `AsyncGenerator<string, void, unknown>`, while runtime `invoke()` aggregates its chunks to a string. Generator-return behavior is therefore recorded as an implementation observation, not a cleanly typed application contract. Awaiting `stream()` had already entered the lambda and advanced to its first yield in this probe. A normal downstream lambda buffered all generator chunks, ran once on the complete string, and emitted one output. A generator failure propagated during iteration after the `partial` chunk. Stream support alone does not mean incremental processing, low time-to-first-output, or model-token chunks.
-
-`pipe()` composes compatible Runnables into a `RunnableSequence` and executes them in order. The trim → uppercase → prefix chain returned `Result: LEARNING LANGCHAIN`, matching explicit sequential calls; construction was inert, and the chain could be reused, batched and streamed. A TypeScript `@ts-expect-error` probe verified rejection of a composition with incompatible concrete input/output types. Runtime exceptions propagate and later sequence stages are skipped; no retry or fallback was added. LCEL is a composition interface within TypeScript, not a guarantee of better latency, cost or answer quality.
-
-A lambda may return another Runnable; the installed implementation invokes that returned Runnable with the current input and derived configuration. The experiment verifies this fixed delegation case without adding dynamic routing.
-
-The experiment-local formatter adapter preserves the whole `FormattedContext`—context, sources and statistics. Ingestion used the four original synthetic fixture files and produced 12 independently verified records. Both similarity and MMR produced the same retrieval order and formatted result as explicit sequential calls. Initialization made one fake document embedding call and zero query calls; retriever/chain construction made zero embedding or formatter calls. Four primary sequential/composed retrievals made four query calls. Two separately counted budget runs made two more. The main store therefore recorded six query calls and no further document embeddings. An isolated failed query made one rejected call; the formatter did not execute. Malformed documents propagated `ContextFormattingError` with `INVALID_DOCUMENT`. In the expanded fixture snapshot, similarity context measures 2,718 UTF-16 code units and MMR context 2,699. A 1,900-unit similarity budget includes two blocks using 1,816 units, leaves 84, and excludes the next 895-unit block (measured without the preceding separator). All 12 stored records remained intact.
-
-The retrieval-to-formatter Runnable has the contract `string → FormattedContext`; it does not retain the original question. The Phase 7E preparation experiment now preserves the question alongside the formatted result, but does not connect either to a prompt or model. Both Phase 7D commands use only local functions and deterministic synthetic embeddings: `npm run experiment:runnable` and `npm run experiment:runnable-retrieval-integration`. See the official [Runnable guide](https://docs.langchain.com/oss/javascript/langchain/runnables), [Runnable API](https://reference.langchain.com/javascript/langchain-core/runnables/Runnable), and [RunnableLambda API](https://reference.langchain.com/javascript/langchain-core/runnables/RunnableLambda). Online references may describe a newer package version; installed 1.5.3 declarations and implementation govern these observations.
-
-## Phase 7E: Advanced Runnable Composition
-
-`RunnableSequence.from()` constructs ordered stages; `pipe()` returns a `RunnableSequence`. In `@langchain/core@1.5.3`, `from()` accepts Runnables, sync/async functions, object mappings, and nested sequences; a mapping is coerced to `RunnableMap`. It requires at least two steps. The trim → uppercase → prefix experiment produced `Result: LEARNING LANGCHAIN` with the same intermediate values and order for explicit invocation, `pipe()`, and `from()`. Construction did not run stages. A concrete incompatible sequence is rejected by TypeScript, while runtime input validation remains the component's responsibility.
-
-`RunnableParallel` and `RunnableMap` share the same mapping behavior: `RunnableParallel` extends `RunnableMap`. In this installed version, `new RunnableParallel({ steps })` has the `RunnableParallel` class, while inherited `.from()` and object-map coercion produce `RunnableMap`. Named branches each receive the same input and return a keyed object; this differs from JavaScript `Array.map()`, which maps array elements. The `LangChain` example yielded uppercase, lowercase, and length 9. Branch results remain associated with their names even when completion order differs.
-
-Parallel composition runs multiple operations for one input; `batch()` runs an operation over multiple inputs; batching a parallel Runnable does both. Controlled runs observed two simultaneous branches even with `maxConcurrency: 1`. Batch limits active top-level inputs, not internal or nested branches: two active inputs with two branches each produced four concurrent leaf operations, and nested fan-out also reached four. These observations do not establish a global concurrency limit or CPU parallelism. Batch does not imply one provider request.
-
-When a parallel branch rejected, the combined invoke rejected with the original error and returned no partial mapping. A pending sibling continued and settled; downstream stages were skipped. Rejection is not cancellation, and no retry or fallback was added. `RunnablePassthrough` returned the original object and array references. `RunnablePassthrough.assign()` made a shallow top-level merge, preserved unrelated fields, overwrote a colliding key, and retained nested references without mutating the original. Its assignment branches see the original input independently: same-call sibling fields are not dependencies. Separate sequential assignments can depend on fields produced earlier. Permissive runtime behavior on malformed values is an implementation observation, not validation; ordinary TypeScript can be simpler for small transformations.
-
-The preparation experiment composes `question: RunnablePassthrough` with one retriever-to-formatter branch, then creates:
-
-```ts
-interface PreparedRagInput {
-  promptInput: { question: string; context: string };
-  sources: FormattedContext["sources"];
-  stats: FormattedContext["stats"];
-}
-```
-
-The exact input question is preserved beside the model-facing context; sources and statistics remain application-facing evidence. Similarity and MMR sequential preparation matched LCEL outputs exactly. The four-file synthetic knowledge base contained 12 verified records. Initialization made one fake document-embedding call; construction made none. Four primary comparisons made four query-embedding calls and four formatter calls. In the expanded fixture snapshot, similarity and MMR context lengths are 2,718 and 2,699 code units. The 1,900-unit similarity run includes two blocks (1,816 units), leaves 84, and excludes the next 895-unit block. An isolated three-branch extraction performed three retrieval/query/format calls; computing once and distributing the result performed one. Across the main run, 11 query calls covered primary comparisons, budget and boundary cases, and the duplicate demonstration; the separate failure store made one rejected query call and one document-embedding initialization call. The main run performed 13 context-formatting calls across primary, budget, empty, local, and duplicate cases; the isolated malformed-document case made one rejected formatter attempt. Formatting made no provider calls. Stored vectors were unchanged.
-
-Empty retrieval produced empty context and sources with zero retrieved documents; zero budget over three retrieved documents produced empty context with three exclusions. Synthetic braces, source-label-like text, and whitespace in the question were preserved. This phase stops at `string → PreparedRagInput`: it does not connect the prepared input to a prompt or model, perform answer generation, or add citations. The preparation chain avoids redundant retrieval but does not cache results. These results are specific to the installed package and synthetic fake providers. See [RunnableSequence](https://reference.langchain.com/javascript/langchain-core/runnables/RunnableSequence), [`RunnableSequence.from()`](https://reference.langchain.com/javascript/langchain-core/runnables/RunnableSequence/from), [RunnableParallel](https://reference.langchain.com/javascript/langchain-core/runnables/RunnableParallel), and [RunnablePassthrough](https://reference.langchain.com/javascript/langchain-core/runnables/RunnablePassthrough); online references may correspond to a later version than installed `@langchain/core@1.5.3`.
-
-## Phase 7F: Output Parsing and Complete Offline RAG
-
-In installed `@langchain/core@1.5.3`, the public JavaScript export is `StringOutputParser`; its internal `lc_name()` is `StrOutputParser`. `invoke(AIMessage)` extracts supported text from message content, while `parse(text)` receives only a string and returns it unchanged. Plain, empty, whitespace and multiline strings are preserved. Multiple text blocks concatenate without an inserted separator; tool-call metadata is not serialized. The observed parser ignores reasoning-only blocks and rejects an image-only block even though `AIMessage.text` is empty. These are version-specific observations. Successful parsing does not establish factual correctness, grounding, citation validity, answerability or schema validity.
-
-The parser is a Runnable: local `invoke()`, ordered `batch()`, and `pipe()` work with synthetic messages. A direct transform probe converted two synthetic `AIMessageChunk`s into two corresponding text chunks; these are not claims about provider tokens or complete model streaming. `ChatPromptTemplate.invoke()` returns a `ChatPromptValue` at runtime, and the chat model accepts its prompt-value interface directly. Explicit prompt-value invocation, message-array invocation and native prompt-to-model composition delivered the same ordered system and human messages.
-
-The generation-only comparison runs explicit prompt/model/parser calls alongside `prompt.pipe(fakeModel).pipe(new StringOutputParser())`; both returned the same fixed response and messages with zero retrieval or embedding calls. The complete offline RAG chain composes the existing retrieval-to-format preparation with prompt construction, the existing deterministic fake `BaseChatModel`, `StringOutputParser`, and a final result transformation:
-
-```ts
-interface RagResult {
-  question: string;
-  answer: string;
-  sources: FormattedContext["sources"];
-  stats: FormattedContext["stats"];
-}
-```
-
-The generation branch receives only the established prompt inputs. A parallel preservation branch retains the prepared question, included source mapping and formatting statistics for the application. The fixed response is a deterministic offline fixture, not evidence that the answer is supported. The sources identify evidence supplied to the model; they do not prove the model used it or validate its claims.
-
-The offline run used four original synthetic files and independently verified 12 stored records. Initialization made one fake document-embedding call and no query calls. In the expanded fixture snapshot, similarity and MMR produce 2,718- and 2,699-code-unit contexts. Across the primary sequential/LCEL comparisons, each path retrieved, formatted, prepared, prompted, invoked the fake model, parsed, and constructed a result once. The 1,900-unit constrained context contains two blocks (1,816 units), leaves 84 units, and excludes the next 895-unit block; excluded evidence does not reach the model prompt. Across the main RAG scenarios, there were 13 successful query embeddings and retrievals, 14 successful formatter calls (including local literal-content formatting), 14 prompt calls, 14 fake model attempts (13 fulfilled, one rejected), 13 parser attempts (12 fulfilled, one injected parser-stage rejection), and 12 final results. The separate generation-only comparison made two fake model and parser calls with no retrieval or embeddings; the parser-only experiment performed 15 parse operations (14 fulfilled, one native image-block rejection). The isolated retrieval-failure store made one fake document-embedding initialization call and one rejected query call. Empty retrieval, positive-budget exclusion and zero budget remained distinct, empty contexts stayed empty, and the explicitly configured fake abstention ran through parsing. An explicitly configured empty fake response also remained empty.
-
-Repeated calls reran retrieval and generation without memory or caching. Injected retrieval, formatter, model and parser-stage failures stopped downstream work; a missing prompt variable rejected before model invocation. The native parser’s image-block rejection was tested separately from the local failing parser stage. These experiments verify pipeline wiring and data boundaries, not semantic retrieval, answer correctness, grounding, hallucination prevention, citation accuracy, or production behavior. Retrieved text remains untrusted; source labels and system instructions are not security boundaries.
-
-Run `npm run experiment:output-parser` or `npm run experiment:offline-rag`. Both use local synthetic data and fake components, with no real provider calls. Installed-version behavior is checked against `@langchain/core@1.5.3`; online references may describe a newer version. See [StringOutputParser](https://reference.langchain.com/javascript/langchain-core/output_parsers/StringOutputParser), the [output parsers module](https://reference.langchain.com/javascript/langchain-core/output_parsers), [ChatPromptTemplate](https://reference.langchain.com/javascript/langchain-core/prompts/ChatPromptTemplate), and the [LangChain Core reference](https://reference.langchain.com/javascript/langchain-core).
-
-## Agentic Development
-
-Agentic development uses an AI coding agent to carry out bounded tasks. Inputs are a goal, project instructions, and review criteria; outputs are proposed code or documentation changes and verification results. Keep work within the approved phase, inspect the diff, and let a person review before committing.
-
-## Run and Build
+## Development checks
 
 ```bash
-npm install
-npm run build
 npm test
-npm run dev
+npm run build
+npm ls --depth=0
 ```
 
-Pass a different documentation directory to the CLI with `npm run dev -- path/to/docs`.
+The latest recorded suite had 288 passing tests. Automated tests use offline fakes. The expanded fixtures and prompt have passed offline verification but have **not** been tested with live Gemini requests. An earlier six-question live smoke test predates the expansion and included partial answers and unexpected abstentions; it is not an answer-quality evaluation.
 
-Run the four chunking experiments with `npm run experiment -- docs/tailwind-v4`; pass another directory after `--` to inspect a custom corpus.
+## Limitations and further reading
 
-`npm test` uses Node's built-in test runner with `--test-isolation=none` because the default runner's worker-process spawn is blocked by this sandbox (`EPERM`).
+The synthetic corpus is small, retrieval has no relevance threshold, and source-ID validation is not claim-level citation validation. The vector store is in memory and rebuilt each session. Prompt instructions do not guarantee grounding or prompt-injection resistance.
+
+See [step.md](step.md) for the implementation journey and [RAG_Interview_Guide.md](RAG_Interview_Guide.md) for interview revision notes. Retrieval/generation evaluation and LangSmith are deferred.
