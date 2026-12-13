@@ -13,7 +13,7 @@ cp .env.example .env
 npm run ask
 ```
 
-The CLI initializes its in-memory knowledge base once per session and uses only four hash-checked synthetic Markdown fixtures: `flex-layout.md`, `grid-layout.md`, `responsive-layout.md`, and `typography.md` (12 chunks). It does not load the ignored Tailwind corpus. Example questions:
+The CLI initializes its in-memory knowledge base once per session and defaults to four hash-checked synthetic Markdown fixtures: `flex-layout.md`, `grid-layout.md`, `responsive-layout.md`, and `typography.md` (12 chunks). It does not load the ignored Tailwind corpus. Example questions:
 
 - How do I create a responsive grid layout with appropriate spacing?
 - How can flex items share space and stay centered?
@@ -31,11 +31,19 @@ Sources:
 
 This is an output-format example, not a hardcoded response. Enter `exit` or `quit` to leave; end-of-input also exits. Blank questions are ignored. Question-level provider and validation errors are shown safely and do not terminate the session.
 
-The app uses Gemini structured JSON output (`status`, `answer`, `citations`) validated with Zod. Answered responses require an answer and citations that map to included chunks; duplicate IDs are collapsed. A `not_found` response uses a consistent abstention message. Empty formatted context skips the chat model. The context default remains 5,000 UTF-16 code units, similarity retrieval uses `k=4`, and the chat output limit is 4,096 tokens.
+The app uses Gemini structured JSON output (`status`, `answer`, `citations`) validated with Zod. Answers may use Markdown and code fences; the prompt asks for practical examples and explanations only where retrieved evidence supports them. Answered responses require citations that map to included chunks; duplicate IDs are collapsed. This validates citation IDs, not claim-level support. Empty formatted context skips the chat model.
 
-`ASK_MAX_OUTPUT_TOKENS` optionally changes the generation limit; it defaults to 4,096 and accepts values from 1 through 65,536.
+Settings are validated at startup. The synthetic defaults remain `ASK_TOP_K=4`, `ASK_MAX_CONTEXT_CHARS=5000`, and `ASK_MAX_OUTPUT_TOKENS=4096`. For the future Tailwind dataset, proposed defaults are top K 8 and 16,000 UTF-16 code units; these are initial settings, not tuned values or token limits. Output tokens accept 1–65,536. `ASK_DEBUG=true` prints the already-retrieved ranking, local similarity scores, included/excluded blocks, budget use, and retrieval/generation durations. Debug scoring reuses the query vector already produced for that retrieval; it makes no second query embedding. Scores are only similarity diagnostics.
 
-Live requests send the approved synthetic chunks during initialization and user questions plus selected context during answering. Gemini pricing, account quotas and data terms can change; check the current [model list](https://ai.google.dev/gemini-api/docs/models), [pricing](https://ai.google.dev/gemini-api/docs/pricing), [rate limits](https://ai.google.dev/gemini-api/docs/rate-limits), and [terms/data use](https://ai.google.dev/gemini-api/terms). Unpaid-tier prompts and responses may be used to improve Google products and may receive human review; do not send sensitive information. The Tailwind corpus remains local and is not approved for transmission. Prompt instructions and valid source IDs do not guarantee grounding, prompt-injection resistance, or factual correctness.
+`ASK_DATASET` accepts `synthetic` or `tailwind`, with `synthetic` as the default. `tailwind` currently fails closed before provider construction: the pinned documentation repository says it is not open-source licensed and describes its source as educational/minor-fix material. The separate Tailwind framework's MIT license does not apply to its docs. Permission for external AI processing has not been established. The Tailwind mode's existence does not authorize transmission and there is no silent fallback. The local corpus remains Git-ignored. A future enablement requires clear rights for this use and separate developer approval for provider transmission.
+
+For Tailwind citations, URLs are derived only for the 56 filenames in the pinned manifest and point to official `tailwindcss.com/docs/{slug}` pages; model-provided URLs are never accepted. The current synthetic files have no official Tailwind URLs.
+
+Live requests in synthetic mode send those approved chunks during initialization and each question plus selected context during answering. Gemini's current terms say unpaid-tier prompts/responses may be used to improve products and may be human reviewed; paid-tier content is not used for product improvement but may be logged temporarily for safety. Confirm the active project tier, model availability, pricing and account-specific quotas before use. See the official [Tailwind docs repository license statement](https://github.com/tailwindlabs/tailwindcss.com#license), the distinct [framework MIT license](https://github.com/tailwindlabs/tailwindcss/blob/main/LICENSE), Gemini [terms](https://ai.google.dev/gemini-api/terms), [pricing](https://ai.google.dev/gemini-api/docs/pricing), and [rate limits](https://ai.google.dev/gemini-api/docs/rate-limits). Public docs availability or an AI-friendly endpoint does not itself establish permission to submit the content to a provider. Prompt instructions and citation-ID validation do not guarantee grounding, prompt-injection resistance, or factual correctness.
+
+### Live MVP smoke note
+
+The developer reports a successful live smoke test with six questions. Some answers were partial, and some questions received unexpected abstentions. This confirms the interactive request path ran in that session; it is not an answer-quality evaluation. The question/answer transcript and dataset-specific results were not recorded.
 
 ## LangChain
 
@@ -51,7 +59,7 @@ This phase converts each `LoadedFile` into a LangChain `Document`. The input is 
 
 ## Phase 3A: Dataset Preparation
 
-Dataset preparation selects source documents for later processing. Its input is a focused list of pages from one upstream snapshot; its output is a local MDX corpus and a manifest recording the source, version, commit, selection, count, and license note. Pinning a commit makes the dataset reproducible. The Tailwind documentation is not open-source licensed, so the corpus stays local and Git-ignored for this educational project. Raw MDX retains app-specific imports, JSX components, and code examples that later chunking must account for.
+Dataset preparation selects source documents for later processing. Its input is a focused list of pages from one upstream snapshot; its output is a local MDX corpus and a manifest recording the source, version, commit, selection, count, and license note. Pinning a commit makes the dataset reproducible. The Tailwind documentation repository is not open-source licensed; its README describes the source as available for educational purposes and minor fixes. The corpus stays local and Git-ignored. This is separate from the MIT-licensed Tailwind framework, and does not establish rights for external AI processing. Raw MDX retains app-specific imports, JSX components, and code examples that later chunking must account for.
 
 ## Phase 3B: Heading-Based Chunking
 

@@ -74,6 +74,35 @@ test('CLI reports a safe startup failure and does not enter the question loop', 
   assert.doesNotMatch(io.text(), /You: /);
 });
 
+test('CLI prints retrieval diagnostics only when debug mode is enabled', async () => {
+  for (const debug of [false, true]) {
+    const io = streams();
+    const result = {
+      question: 'Q', status: 'answered', answer: 'A [S1]',
+      citations: [{ id: 'S1', source: 'grid-layout.md', headingPath: ['Grid'] }],
+      stats: {
+        retrievedDocuments: 1, includedDocuments: 1, excludedDocuments: 0,
+        contextChars: 100, maxContextChars: 5000, remainingContextChars: 4900,
+        budgetExhausted: false, exclusions: [],
+      },
+      debug: {
+        retrievalDurationMs: 1.2, generationDurationMs: 2.3,
+        retrieved: [{ position: 0, source: 'grid-layout.md', headingPath: ['Grid'], similarity: 0.88 }],
+        included: [{ id: 'S1', retrievalPosition: 0, source: 'grid-layout.md', headingPath: ['Grid'] }],
+      },
+    };
+    const running = runAskCli({
+      ...io, debug,
+      async initialize() { return { async ask() { return result; } }; },
+    });
+    io.input.end('Q\nexit\n');
+    await running;
+    assert.equal(io.text().includes('Debug:'), debug);
+    assert.equal(io.text().includes('similarity 0.8800'), debug);
+    assert.equal(io.text().includes('Context: 1 included'), debug);
+  }
+});
+
 test('output token setting has a bounded default and rejects malformed values', () => {
   assert.equal(resolveAskMaxOutputTokens(undefined), 4096);
   assert.equal(resolveAskMaxOutputTokens('8192'), 8192);

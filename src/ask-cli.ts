@@ -11,6 +11,8 @@ export interface AskCliOptions {
   input: Readable;
   output: Writable;
   initialize: () => Promise<AskService>;
+  datasetLabel?: string;
+  debug?: boolean;
 }
 
 function writeLine(output: Writable, text = ""): void {
@@ -38,15 +40,35 @@ function displayAnswer(output: Writable, result: RagAnswer): void {
     writeLine(output, "Sources:");
     for (const citation of result.citations) {
       const heading = citation.headingPath.length > 0 ? citation.headingPath.join(" / ") : "Document preamble";
-      writeLine(output, `[${citation.id}] ${citation.source} — ${heading}`);
+      writeLine(output, `[${citation.id}] ${citation.source} — ${heading}${citation.url === undefined ? "" : ` — ${citation.url}`}`);
     }
+  }
+  if (result.debug !== undefined) {
+    writeLine(output);
+    writeLine(output, "Debug:");
+    writeLine(output, `Retrieved ${result.debug.retrieved.length} chunks in ${result.debug.retrievalDurationMs.toFixed(1)} ms.`);
+    for (const item of result.debug.retrieved) {
+      const heading = item.headingPath.length > 0 ? item.headingPath.join(" / ") : "Document preamble";
+      const score = item.similarity === undefined ? "" : ` (similarity ${item.similarity.toFixed(4)})`;
+      writeLine(output, `  R${item.position + 1} ${item.source} — ${heading}${score}`);
+    }
+    writeLine(output, "Included context blocks:");
+    for (const item of result.debug.included) {
+      const heading = item.headingPath.length > 0 ? item.headingPath.join(" / ") : "Document preamble";
+      writeLine(output, `  [${item.id}] R${item.retrievalPosition + 1} ${item.source} — ${heading}`);
+    }
+    writeLine(output, `Context: ${result.stats.includedDocuments} included, ${result.stats.excludedDocuments} excluded; ${result.stats.contextChars}/${result.stats.maxContextChars} UTF-16 code units used (${result.stats.remainingContextChars} remaining).`);
+    for (const exclusion of result.stats.exclusions) {
+      writeLine(output, `  Excluded R${exclusion.retrievalPosition + 1} ${exclusion.source}: ${exclusion.reason}${exclusion.formattedBlockChars === undefined ? "" : ` (${exclusion.formattedBlockChars} block code units, separator excluded)`}`);
+    }
+    writeLine(output, `Generation: ${result.debug.generationDurationMs === undefined ? "skipped" : `${result.debug.generationDurationMs.toFixed(1)} ms`}.`);
   }
   writeLine(output);
 }
 
 /** Runs an import-safe interactive loop; initialization and each question are injectable for offline tests. */
 export async function runAskCli(options: AskCliOptions): Promise<boolean> {
-  writeLine(options.output, "Dataset: four approved synthetic documentation files (flex, grid, responsive layout, typography). The local Tailwind corpus is not used.");
+  writeLine(options.output, `Dataset: ${options.datasetLabel ?? "Four approved synthetic layout/typography files"}.`);
   writeLine(options.output, "Initializing the knowledge base...");
 
   let service: AskService;
@@ -75,7 +97,8 @@ export async function runAskCli(options: AskCliOptions): Promise<boolean> {
       }
 
       try {
-        displayAnswer(options.output, await service.ask(line));
+        const answer = await service.ask(line);
+        displayAnswer(options.output, options.debug ? answer : { ...answer, debug: undefined });
       } catch (error) {
         writeLine(options.output, `Request failed: ${questionErrorMessage(error)}`);
         writeLine(options.output);

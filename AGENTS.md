@@ -41,6 +41,13 @@ The Phase 4C through Phase 6C ingestion and retrieval work and all Phase 7 work 
 - Add focused offline tests with fake providers. Do not send requests during tests or implementation. Do not stage or commit Phase 8 changes until separately approved.
 - The complete local Tailwind corpus remains unapproved for transmission. Require separate approval before live interactive execution and before any later phase.
 
+### Phase 8 Tailwind assistant extension
+- The Tailwind docs snapshot at `docs/tailwind-v4/` is pinned to `tailwindlabs/tailwindcss.com` commit `7f92c2213315c195dae583d68752da4042da3ade`. Its repository README says the docs repository is not open-source licensed; the framework's MIT license is separate.
+- Local corpus inspection is allowed. Do not transmit Tailwind document text for embeddings or generation unless rights for this specific external-processing use are established and the developer separately approves transmission.
+- Keep `ASK_DATASET=synthetic` as default, preserve synthetic hash/outbound guards, and fail closed for `ASK_DATASET=tailwind` until enabled through a separately approved change. Never silently select another dataset.
+- The approved extension may improve answer detail, configure validated top-K/context/output limits, attach trusted pinned-source links, and add optional retrieval/debug timings without duplicate provider calls. Preserve existing ingestion/retrieval algorithms unless actual offline findings require a scoped correction.
+- No real API requests, dependency upgrades, commits, or future-phase work are authorized by the extension.
+
 
 ## Documentation and Version Control
 

@@ -10,6 +10,8 @@ import { createRagService, createStructuredAnswerRunnable, MAX_QUESTION_CHARS } 
 import { runAskCli } from "./ask-cli.js";
 import { preflightSyntheticFixtureDirectory } from "./experiments/synthetic-fixture-safety.js";
 import { createGuardedDocumentProvider } from "./experiments/knowledge-base-experiment-support.js";
+import { assertDatasetTransmissionAllowed, resolveAskConfig } from "./ask-config.js";
+import { tailwindSourceUrl } from "./tailwind-source-urls.js";
 
 const FIXTURE_DIRECTORY = fileURLToPath(new URL("../tests/fixtures/synthetic-layout-docs/", import.meta.url));
 const DOCUMENT_BATCH_SIZE = 5;
@@ -25,8 +27,10 @@ export function resolveAskMaxOutputTokens(value = process.env.ASK_MAX_OUTPUT_TOK
   return parsed;
 }
 
-function createInteractiveQueryProvider(provider: Pick<EmbeddingsInterface<number[]>, "embedQuery">): EmbeddingsInterface<number[]> {
+function createInteractiveQueryProvider(provider: Pick<EmbeddingsInterface<number[]>, "embedQuery">): EmbeddingsInterface<number[]> & { getLastQueryVector(): readonly number[] | undefined } {
+  let lastQueryVector: readonly number[] | undefined;
   return {
+    getLastQueryVector: () => lastQueryVector,
     async embedDocuments() {
       throw new Error("The query provider cannot embed documents.");
     },
@@ -34,12 +38,18 @@ function createInteractiveQueryProvider(provider: Pick<EmbeddingsInterface<numbe
       if (typeof question !== "string" || question.trim().length === 0 || question.length > MAX_QUESTION_CHARS) {
         throw new Error("The question is empty or exceeds the interactive input limit.");
       }
-      return provider.embedQuery(question);
+      const vector = await provider.embedQuery(question);
+      lastQueryVector = [...vector];
+      return vector;
     },
   };
 }
 
-export async function initializeAskService(writeProgress: (message: string) => void = () => {}): Promise<ReturnType<typeof createRagService>> {
+export async function initializeAskService(
+  writeProgress: (message: string) => void = () => {},
+  config = resolveAskConfig(),
+): Promise<ReturnType<typeof createRagService>> {
+  assertDatasetTransmissionAllowed(config);
   const prepared = await preflightSyntheticFixtureDirectory(FIXTURE_DIRECTORY);
   assert.equal(prepared.files.length, 4);
   assert.equal(prepared.chunks.length, 12);
@@ -51,7 +61,8 @@ export async function initializeAskService(writeProgress: (message: string) => v
   requireGoogleApiKey(process.env.GOOGLE_API_KEY);
   const documentClient = createGoogleEmbeddings(TaskType.RETRIEVAL_DOCUMENT);
   const queryClient = createGoogleEmbeddings(TaskType.RETRIEVAL_QUERY);
-  const model = createChatModel({ maxOutputTokens: resolveAskMaxOutputTokens() });
+  const trackedQueryProvider = createInteractiveQueryProvider(queryClient);
+  const model = createChatModel({ maxOutputTokens: config.maxOutputTokens });
   const answerRunnable = createStructuredAnswerRunnable(model);
   const guardedDocumentProvider = createGuardedDocumentProvider(
     expectedTexts,
@@ -68,7 +79,7 @@ export async function initializeAskService(writeProgress: (message: string) => v
   writeProgress(`Embedding the 12 approved chunks in ${batchSizes.length} small batches...`);
   const initialized = await initializeKnowledgeBase(FIXTURE_DIRECTORY, {
     documentEmbeddingProvider: guardedDocumentProvider,
-    queryEmbeddingProvider: createInteractiveQueryProvider(queryClient),
+    queryEmbeddingProvider: trackedQueryProvider,
     expectedDimensions: EMBEDDING_DIMENSIONS,
     batchSize: DOCUMENT_BATCH_SIZE,
   });
@@ -78,18 +89,39 @@ export async function initializeAskService(writeProgress: (message: string) => v
     throw new Error("The initialized knowledge base did not match the approved synthetic fixture baseline.");
   }
 
-  const retriever = createRetriever(initialized.store, { searchType: "similarity", k: 4 });
+  const retriever = createRetriever(initialized.store, { searchType: "similarity", k: config.topK });
   return createRagService({
     retriever,
     generate: (input) => answerRunnable.invoke(input),
+    maxContextChars: config.maxContextChars,
+    debug: config.debug,
+    resolveSourceUrl: (source) => tailwindSourceUrl(source.source),
+    ...(config.debug ? {
+      similarityScores: (documents) => {
+        const queryVector = trackedQueryProvider.getLastQueryVector();
+        if (queryVector === undefined) return documents.map(() => undefined);
+        return documents.map((document) => {
+          const match = initialized.store.memoryVectors.find((record) =>
+            record.content === document.pageContent &&
+            record.metadata.source === document.metadata.source &&
+            record.metadata.chunkIndex === document.metadata.chunkIndex &&
+            record.metadata.partIndex === document.metadata.partIndex,
+          );
+          return match === undefined ? undefined : initialized.store.similarity([...queryVector], match.embedding);
+        });
+      },
+    } : {}),
   });
 }
 
 async function main(): Promise<void> {
+  const config = resolveAskConfig();
   const started = await runAskCli({
     input: process.stdin,
     output: process.stdout,
-    initialize: () => initializeAskService((message) => process.stdout.write(`${message}\n`)),
+    datasetLabel: config.datasetLabel,
+    debug: config.debug,
+    initialize: () => initializeAskService((message) => process.stdout.write(`${message}\n`), config),
   });
   if (!started) process.exitCode = 1;
 }
