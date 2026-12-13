@@ -19,7 +19,7 @@ const FIXTURES = fileURLToPath(new URL("../../tests/fixtures/synthetic-layout-do
 const QUESTION = RETRIEVAL_INTEGRATION_QUESTIONS.layout;
 
 interface PreparedRetrieval { question: string; formatted: FormattedContext }
-interface PreparedRagInput {
+export interface PreparedRagInput {
   promptInput: { question: string; context: string };
   sources: FormattedContext["sources"];
   stats: FormattedContext["stats"];
@@ -62,7 +62,7 @@ function formatter(maxContextChars?: number) {
 function prepare(result: PreparedRetrieval): PreparedRagInput {
   return { promptInput: { question: result.question, context: result.formatted.context }, sources: result.formatted.sources, stats: result.formatted.stats };
 }
-function preparationChain(retriever: ReturnType<typeof createRetriever>, formatted = formatter()) {
+export function preparationChain(retriever: ReturnType<typeof createRetriever>, formatted = formatter()) {
   const retrieveAndFormat = retriever.pipe(formatted.runnable);
   const preserveQuestion = new RunnablePassthrough<string>();
   const parallel = new RunnableMap<string, { question: string; formatted: FormattedContext }>({ steps: { question: preserveQuestion, formatted: retrieveAndFormat } });

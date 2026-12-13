@@ -47,7 +47,7 @@ const SYNTHETIC_DOCUMENTS = [
 ] as const;
 
 const SYSTEM_INSTRUCTIONS = "You are a documentation assistant. Answer using only the supplied context. If the answer is not available in the context, say that you could not find it in the documentation.";
-const CHAT_PROMPT = ChatPromptTemplate.fromMessages([
+export const RAG_CHAT_PROMPT = ChatPromptTemplate.fromMessages([
   ["system", SYSTEM_INSTRUCTIONS],
   ["human", "Context:\n{context}\n\nQuestion:\n{question}"],
 ]);
@@ -129,14 +129,14 @@ export async function runContextFormattingExperiment() {
     0,
   ) + "\n\n---\n\n".length * (similarityDocuments.length - 1);
 
-  const promptMessages = await CHAT_PROMPT.formatMessages({ context: constrained.context, question });
-  const emptyPromptMessages = await CHAT_PROMPT.formatMessages({ context: "", question });
+  const promptMessages = await RAG_CHAT_PROMPT.formatMessages({ context: constrained.context, question });
+  const emptyPromptMessages = await RAG_CHAT_PROMPT.formatMessages({ context: "", question });
   const braceDocument = new Document({
     pageContent: "Literal {columns} and {{rows}} remain context text.",
     metadata: { source: "braces.md", headingPath: [], chunkIndex: 0, partIndex: 0, partCount: 1 },
   });
   const braceContext = formatContext([braceDocument]);
-  const bracePromptMessages = await CHAT_PROMPT.formatMessages({ context: braceContext.context, question });
+  const bracePromptMessages = await RAG_CHAT_PROMPT.formatMessages({ context: braceContext.context, question });
   const promptContext = promptMessages[1]?.text ?? "";
   assert.equal(promptMessages[0]?.text, SYSTEM_INSTRUCTIONS);
   assert.equal(promptContext, `Context:\n${constrained.context}\n\nQuestion:\n${question}`);

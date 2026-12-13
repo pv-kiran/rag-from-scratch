@@ -26,13 +26,13 @@ After implementation:
 
 ## Human-owned tasks
 The developer owns the prompt, Zod schema and retrieval evaluation.
-The Phase 4C through Phase 6C ingestion and retrieval work is complete. Phase 7A is complete: the native chat model factory, offline message experiments, guarded live experiment, offline safety verification, provider preflight and one successful explicitly authorized live execution are finished. Phase 7B prompt-template experiments and offline verification are complete. Phase 7C context formatting, synthetic experiments, offline retrieval-to-prompt integration, tests, npm script and documentation are complete. Phase 7D Runnable and LCEL experiments, retrieval-to-formatter integration, tests, npm scripts, documentation and offline verification are complete. Phase 7E Advanced Runnable Composition implementation and offline verification are complete in this pending Git checkpoint. Do not begin Phase 7F without separate approval. Do not connect the prepared input to prompts or chat models in Phase 7E. Do not repeat live generation or embedding requests without explicit authorization. No tool execution, agents, LangGraph or persistent conversation memory are authorized by this scope.
+The Phase 4C through Phase 6C ingestion and retrieval work is complete. Phases 7A through 7D are complete. Phase 7E is complete at checkpoint `e4a7a00f457e8554bc28dc9eeef3088b489ff7ee` (`feat: add advanced Runnable composition and RAG preparation experiments`). Phase 7F offline implementation and verification are complete in the approved nine-file scope; its final Git checkpoint is pending separate approval. Do not begin Phase 7G without separate approval. Do not run real generation or embedding requests, connect to external providers, or implement future phases without explicit authorization. No tools, agents, LangGraph, or persistent conversation memory are authorized by this scope.
 
-### Phase 7E completed scope
-- Create only `src/experiments/advanced-runnable-experiment.ts`, `src/experiments/rag-preparation-experiment.ts`, `tests/advanced-runnable.test.mjs`, and `tests/rag-preparation.test.mjs`.
-- Modify only `package.json`, `README.md`, and this `AGENTS.md`.
-- Use installed dependencies and synthetic fixtures with deterministic fake embeddings. Keep preparation adapters experiment-local.
-- Do not modify production modules, fixtures, or existing experiment helpers. Do not invoke live providers, add Phase 7F behavior, stage files, or commit without separate approval.
+### Phase 7F approved scope
+- Create only `src/experiments/output-parser-experiment.ts`, `src/experiments/offline-rag-experiment.ts`, `tests/output-parser.test.mjs`, and `tests/offline-rag.test.mjs`.
+- Modify only `package.json`, `README.md`, `AGENTS.md`, `src/experiments/rag-preparation-experiment.ts` (minimal preparation exports), and `src/experiments/context-formatting-experiment.ts` (minimal prompt export).
+- Reuse the installed parser, existing deterministic fake chat model and embeddings, original synthetic fixtures, existing preparation composition, and context formatter.
+- Keep the complete RAG chain experiment-local and offline. Do not modify production modules, fixtures, or the existing fake chat model helper. Do not perform real generation or embedding, begin Phase 7G, stage files, or commit without separate approval.
 
 
 ## Documentation and Version Control

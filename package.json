@@ -26,7 +26,9 @@
     "experiment:runnable": "npm run build && node dist/experiments/runnable-experiment.js",
     "experiment:runnable-retrieval-integration": "npm run build && node dist/experiments/runnable-retrieval-integration-experiment.js",
     "experiment:advanced-runnable": "npm run build && node dist/experiments/advanced-runnable-experiment.js",
-    "experiment:rag-preparation": "npm run build && node dist/experiments/rag-preparation-experiment.js"
+    "experiment:rag-preparation": "npm run build && node dist/experiments/rag-preparation-experiment.js",
+    "experiment:output-parser": "npm run build && node dist/experiments/output-parser-experiment.js",
+    "experiment:offline-rag": "npm run build && node dist/experiments/offline-rag-experiment.js"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
