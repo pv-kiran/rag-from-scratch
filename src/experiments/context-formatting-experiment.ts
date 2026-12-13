@@ -123,7 +123,7 @@ export async function runContextFormattingExperiment() {
   const storedBefore = storedSnapshot(initialized.store);
   const similarityFormatted = formatContext(similarityDocuments);
   const mmrFormatted = formatContext(mmrDocuments);
-  const constrained = formatContext(similarityDocuments, { maxContextChars: 600 });
+  const constrained = formatContext(similarityDocuments, { maxContextChars: 1900 });
   const allSimilarityBlocksLength = similarityDocuments.reduce(
     (total, document) => total + formatContext([document]).context.length,
     0,
@@ -227,7 +227,7 @@ export async function main(): Promise<void> {
   console.log(`Exact fit included=${result.standalone.exactFit.includedDocuments}, excluded=${result.standalone.exactFit.excludedDocuments}, exhausted=${result.standalone.exactFit.budgetExhausted}; one short included=${result.standalone.oneCharacterShort.includedDocuments}, exclusions=${JSON.stringify(result.standalone.oneCharacterShort.exclusions)}`);
   console.log(`Prefix selection budget=${result.standalone.prefixBudget}; included=${result.standalone.prefixSelection.includedDocuments}; exclusions=${JSON.stringify(result.standalone.prefixSelection.exclusions)}; empty=${JSON.stringify(result.standalone.empty)}; zero budget=${JSON.stringify(result.standalone.zeroBudget)}`);
   console.log(`Duplicate occurrences=${JSON.stringify(result.standalone.duplicateIds)}; edge content exact=${result.standalone.edgeContentPreserved}; emoji code units=${result.standalone.edgeEmojiCodeUnits}; instruction/source/delimiter text preserved=${result.standalone.instructionLikeTextPreserved}/${result.standalone.sourceLikeTextPreserved}/${result.standalone.delimiterLikeTextPreserved}; executed=${result.standalone.instructionExecuted}`);
-  console.log(`600-character integration: similarity=${JSON.stringify(result.integration.similarityOrder)}; included=${JSON.stringify(result.integration.constrainedSourceIds)}; stats=${JSON.stringify(result.integration.constrainedStats)}; all-three-block context=${result.integration.allSimilarityBlocksLength}`);
+  console.log(`1900-code-unit integration: similarity=${JSON.stringify(result.integration.similarityOrder)}; included=${JSON.stringify(result.integration.constrainedSourceIds)}; stats=${JSON.stringify(result.integration.constrainedStats)}; all-three-block context=${result.integration.allSimilarityBlocksLength}`);
   console.log(`MMR order preserved=${JSON.stringify(result.integration.mmrOrder)}; stored records=${result.integration.independentlyVerifiedStoredRecords}; document embedding calls during retrieval=${result.integration.documentEmbeddingCallsDuringRetrievalAndFormatting}; query calls=${result.integration.queryProviderCalls}`);
   console.log(`ChatPromptTemplate system preserved=${result.integration.promptSystem === SYSTEM_INSTRUCTIONS}; exact context/question placement=true; no answer generated`);
 }

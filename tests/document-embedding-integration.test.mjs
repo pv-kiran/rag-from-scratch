@@ -40,6 +40,31 @@ test("synthetic Markdown passes through the existing pipeline as twelve meaningf
   );
 });
 
+test("original Tailwind-focused fixtures contain retrievable syntax and preserve complete example fences", async () => {
+  const prepared = await prepareDocumentChunks(fixtureDirectory);
+  const bySource = new Map();
+  for (const chunk of prepared.chunks) {
+    bySource.set(chunk.metadata.source, [...(bySource.get(chunk.metadata.source) ?? []), chunk.pageContent]);
+  }
+  for (const [source, chunks] of bySource) bySource.set(source, chunks.join("\n\n"));
+  const grid = bySource.get("grid-layout.md");
+  const flex = bySource.get("flex-layout.md");
+  const responsive = bySource.get("responsive-layout.md");
+  const typography = bySource.get("typography.md");
+  assert.match(grid, /grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
+  assert.match(grid, /grid-cols-3/);
+  assert.match(grid, /col-span-2/);
+  assert.match(grid, /place-items-center/);
+  assert.match(flex, /items-center justify-center/);
+  assert.match(flex, /flex-wrap/);
+  assert.match(flex, /flex-1/);
+  assert.match(responsive, /grid-cols-1 sm:grid-cols-2 lg:grid-cols-3/);
+  assert.match(responsive, /gap-4 md:gap-6/);
+  assert.match(typography, /text-3xl md:text-5xl/);
+  assert.match(typography, /leading-relaxed/);
+  assert.ok(prepared.chunks.every((chunk) => (chunk.pageContent.match(/^```/gm) ?? []).length % 2 === 0));
+});
+
 test("fake vectors are deterministic and the offline integration preserves all associations and progress", async () => {
   const prepared = await prepareDocumentChunks(fixtureDirectory);
   const provider = createDeterministicFakeProvider();

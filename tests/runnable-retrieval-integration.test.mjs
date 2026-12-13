@@ -45,15 +45,15 @@ test("knowledge base initialization and composed-retrieval construction make exp
   assert.deepEqual(result.compositionConstructionCalls, { document: 0, query: 0 });
 });
 
-test("independent default and 600-code-unit formatter closures preserve approved budget results", async () => {
+test("independent default and 1900-code-unit formatter closures preserve approved budget results", async () => {
   const result = await runRunnableRetrievalIntegrationExperiment();
-  assert.equal(result.budgetResults.default.contextChars, 836);
+  assert.equal(result.budgetResults.default.contextChars, 2718);
   assert.equal(result.budgetResults.default.includedDocuments, 3);
-  assert.equal(result.budgetResults.constrained.contextChars, 559);
+  assert.equal(result.budgetResults.constrained.contextChars, 1816);
   assert.equal(result.budgetResults.constrained.includedDocuments, 2);
   assert.equal(result.budgetResults.constrained.excludedDocuments, 1);
-  assert.equal(result.budgetResults.constrained.remainingContextChars, 41);
-  assert.equal(result.budgetResults.firstExcludedBlockChars, 270);
+  assert.equal(result.budgetResults.constrained.remainingContextChars, 84);
+  assert.equal(result.budgetResults.firstExcludedBlockChars, 895);
   assert.equal(result.budgetResults.excludedReason, "block-does-not-fit");
   assert.equal(result.budgetResults.retrievalInvocations, 2);
   assert.equal(result.budgetResults.formatterInvocations, 2);
@@ -65,7 +65,7 @@ test("composed formatter preserves full source mapping and stats and leaves stor
   const similarity = result.primaryComparison.similarity.composed;
   assert.deepEqual(similarity.sourceIds, ["S1", "S2", "S3"]);
   assert.deepEqual(similarity.stableIds, SIMILARITY_IDS);
-  assert.equal(similarity.contextChars, 836);
+  assert.equal(similarity.contextChars, 2718);
   assert.equal(similarity.includedDocuments, 3);
   assert.equal(result.storedRecordsUnchanged, true);
   assert.equal(result.noDocumentReembedding, true);

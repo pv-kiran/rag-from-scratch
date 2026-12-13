@@ -16,20 +16,20 @@ test('similarity and MMR preparation preserve the question and complete formatte
     assert.deepEqual(comparison.composed, comparison.sequential);
     assert.equal(comparison.retrievedDocumentsUnchanged, true);
   }
-  assert.equal(result.primary.comparisons.similarity.sequential.contextChars, 836);
-  assert.equal(result.primary.comparisons.mmr.sequential.contextChars, 890);
+  assert.equal(result.primary.comparisons.similarity.sequential.contextChars, 2718);
+  assert.equal(result.primary.comparisons.mmr.sequential.contextChars, 2699);
 });
 
 test('default and constrained budgets preserve exclusions and evidence mapping', async () => {
   const result = await runRagPreparationExperiment();
-  assert.equal(result.budgets.defaultSimilarityContextChars, 836);
-  assert.equal(result.budgets.defaultMmrContextChars, 890);
+  assert.equal(result.budgets.defaultSimilarityContextChars, 2718);
+  assert.equal(result.budgets.defaultMmrContextChars, 2699);
   assert.deepEqual(result.budgets.constrained, {
-    contextChars: 559,
+    contextChars: 1816,
     included: 2,
     excluded: 1,
-    remaining: 41,
-    firstExcludedBlockChars: 270,
+    remaining: 84,
+    firstExcludedBlockChars: 895,
     excludedEvidenceAbsent: true,
     queryCalls: 1,
     formatterAttempts: 1,

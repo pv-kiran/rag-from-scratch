@@ -179,7 +179,7 @@ export async function runRunnableRetrievalIntegrationExperiment() {
 
   const budgetStart = queryProvider.queryCalls;
   const defaultFormatter = formatterRunnable();
-  const constrainedFormatter = formatterRunnable(600);
+  const constrainedFormatter = formatterRunnable(1900);
   const defaultChain = retrievers.similarity.pipe(defaultFormatter.runnable);
   const constrainedChain = retrievers.similarity.pipe(constrainedFormatter.runnable);
   const defaultOutput = await defaultChain.invoke(QUESTION);
@@ -193,10 +193,10 @@ export async function runRunnableRetrievalIntegrationExperiment() {
     documentEmbeddingCalls: documentProvider.calls - 1,
     formatterInvocations: defaultFormatter.invocations + constrainedFormatter.invocations,
   };
-  assert.equal(defaultOutput.stats.contextChars, 836);
-  assert.equal(constrainedOutput.stats.contextChars, 559);
-  assert.equal(constrainedOutput.stats.remainingContextChars, 41);
-  assert.equal(constrainedOutput.stats.exclusions[0]?.formattedBlockChars, 270);
+  assert.equal(defaultOutput.stats.contextChars, 2718);
+  assert.equal(constrainedOutput.stats.contextChars, 1816);
+  assert.equal(constrainedOutput.stats.remainingContextChars, 84);
+  assert.equal(constrainedOutput.stats.exclusions[0]?.formattedBlockChars, 895);
 
   const storedAfter = snapshotStore(initialized.store);
   assert.deepEqual(storedAfter, storedBefore);

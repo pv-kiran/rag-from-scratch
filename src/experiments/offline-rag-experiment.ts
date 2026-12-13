@@ -267,7 +267,7 @@ export async function runOfflineRagExperiment() {
     const composedResult = await composed.runnable.invoke(QUESTION);
     assert.deepEqual(composedResult, sequential.result);
     assert.deepEqual(capturedMessageText(composedModel), capturedMessageText(sequentialModel));
-    const expectedContextChars = name === "similarity" ? 836 : 890;
+    const expectedContextChars = name === "similarity" ? 2718 : 2699;
     assert.equal(composedResult.stats.contextChars, expectedContextChars);
     primary[name] = {
       deepEqual: true,
@@ -291,13 +291,13 @@ export async function runOfflineRagExperiment() {
   }
 
   const constrainedModel = new DeterministicChatModel({ responseText: RESPONSE });
-  const constrained = makeCompleteChain(similarity, constrainedModel, 600);
+  const constrained = makeCompleteChain(similarity, constrainedModel, 1900);
   const constrainedResult = await constrained.runnable.invoke(QUESTION);
-  assert.equal(constrainedResult.stats.contextChars, 559);
+  assert.equal(constrainedResult.stats.contextChars, 1816);
   assert.equal(constrainedResult.stats.includedDocuments, 2);
   assert.equal(constrainedResult.stats.excludedDocuments, 1);
-  assert.equal(constrainedResult.stats.remainingContextChars, 41);
-  assert.equal(constrainedResult.stats.exclusions[0]?.formattedBlockChars, 270);
+  assert.equal(constrainedResult.stats.remainingContextChars, 84);
+  assert.equal(constrainedResult.stats.exclusions[0]?.formattedBlockChars, 895);
   assert.equal(JSON.stringify(constrainedModel.capturedMessages).includes("An item can occupy one cell or span several rows and columns."), false);
 
   const emptyRetriever = createRetriever(initialized.store, { searchType: "similarity", k: 3, filter: () => false });

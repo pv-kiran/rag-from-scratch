@@ -128,7 +128,7 @@ export async function runRagPreparationExperiment() {
     formatters[`${strategy}Composed`] = composedFormatter;
   }
 
-  const budgetFormatter = formatter(600);
+  const budgetFormatter = formatter(1900);
   const budgetChain = preparationChain(similarity, budgetFormatter);
   const budgetOutput = await budgetChain.runnable.invoke(QUESTION);
   const budget = {
@@ -141,9 +141,9 @@ export async function runRagPreparationExperiment() {
     queryCalls: 1,
     formatterAttempts: budgetFormatter.attempts,
   };
-  assert.equal(budget.contextChars, 559);
-  assert.equal(budget.remaining, 41);
-  assert.equal(budget.firstExcludedBlockChars, 270);
+  assert.equal(budget.contextChars, 1816);
+  assert.equal(budget.remaining, 84);
+  assert.equal(budget.firstExcludedBlockChars, 895);
 
   const emptyRetriever = createRetriever(initialized.store, { searchType: "similarity", k: 3, filter: () => false });
   const emptyFormatter = formatter();

@@ -43,14 +43,20 @@ test('answered responses validate and resolve citations to included source paths
   assert.deepEqual(counts, { retrieval: 1, generation: 1 });
 });
 
-test('answer instructions request useful documented code examples while preserving Markdown output', async () => {
-  assert.match(ANSWER_SYSTEM_INSTRUCTIONS, /React JSX/);
+test('answer instructions request useful Tailwind code examples, partial answers, and preserved Markdown', async () => {
+  assert.match(ANSWER_SYSTEM_INSTRUCTIONS, /HTML, CSS, and Tailwind CSS/);
   assert.match(ANSWER_SYSTEM_INSTRUCTIONS, /Do not invent utility classes/);
   assert.match(ANSWER_SYSTEM_INSTRUCTIONS, /fenced code blocks/);
+  assert.match(ANSWER_SYSTEM_INSTRUCTIONS, /answer that part and clearly identify the limitation/);
+  assert.match(ANSWER_SYSTEM_INSTRUCTIONS, /not_found only when no meaningful part can be answered/);
   assert.deepEqual(ANSWER_PROMPT.inputVariables.sort(), ['context', 'question']);
   const markdown = 'Use `grid-cols-2` when documented.\n\n```html\n<div class="grid grid-cols-2">...</div>\n``` [S1]';
   const { service } = serviceWith({ generated: { status: 'answered', answer: markdown, citations: ['S1'] } });
   assert.equal((await service.ask('Show me a grid')).answer, markdown);
+  const partial = 'Grid uses rows and columns [S1]. The supplied notes do not specify browser support details.';
+  const partialService = serviceWith({ generated: { status: 'answered', answer: partial, citations: ['S1'] } }).service;
+  assert.equal((await partialService.ask('Explain Grid and browser support')).status, 'answered');
+  assert.equal((await partialService.ask('Explain Grid and browser support')).answer, partial);
 });
 
 test('debug diagnostics reuse one retrieval and expose local scores, selected and excluded blocks', async () => {
@@ -148,26 +154,35 @@ test('question validation happens before retrieval and preserves accepted whites
   assert.equal(counts.retrieval, 1);
 });
 
-test('retrieval and generation failures remain technical errors with safe messages', async () => {
+test('retrieval and provider errors remain technical errors with safe, status-aware messages', async () => {
   const secretLike = new Error('private provider response and key-shaped details');
   const retrieval = createRagService({ retriever: { async invoke() { throw secretLike; } }, async generate() { throw new Error('must skip'); } });
   await assert.rejects(retrieval.ask('Q'), (error) => error.code === 'RETRIEVAL_FAILED' && !error.message.includes('private'));
 
   const generation = createRagService({ retriever: { async invoke() { return [document()]; } }, async generate() { throw secretLike; } });
   await assert.rejects(generation.ask('Q'), (error) => error.code === 'GENERATION_FAILED' && !error.message.includes('private'));
+
+  for (const [status, fragment] of [[401, 'credentials'], [429, 'quota'], [503, 'temporarily unavailable']]) {
+    const providerError = Object.assign(new Error('do not disclose provider payload'), { status });
+    const service = createRagService({ retriever: { async invoke() { return [document()]; } }, async generate() { throw providerError; } });
+    await assert.rejects(service.ask('Q'), (error) => error.code === 'GENERATION_FAILED' && error.message.includes(fragment) && !error.message.includes('payload'));
+  }
+  const networkError = Object.assign(new Error('raw network provider detail'), { code: 'ETIMEDOUT' });
+  const networkService = createRagService({ retriever: { async invoke() { return [document()]; } }, async generate() { throw networkError; } });
+  await assert.rejects(networkService.ask('Q'), (error) => error.code === 'GENERATION_FAILED' && error.message.includes('network connection') && !error.message.includes('raw'));
 });
 
-test('malformed model output rejects at the runtime schema boundary', async () => {
+test('malformed structured output rejects at the runtime schema boundary', async () => {
   const { service } = serviceWith({ generated: { status: 'answered', answer: 'x', citations: ['S1'], unexpected: 'field' } });
-  await assert.rejects(service.ask('Q'), (error) => error instanceof RagServiceError && error.code === 'INVALID_MODEL_RESPONSE');
+  await assert.rejects(service.ask('Q'), (error) => error instanceof RagServiceError && error.code === 'RESPONSE_SCHEMA_FAILED');
 });
 
-test('native structured-output parser failures stay technical model-response errors', async () => {
+test('native structured-output parser failures remain distinct from provider errors', async () => {
   const failing = createRagService({
     retriever: { async invoke() { return [document()]; } },
     async generate() { throw new OutputParserException('private parser details'); },
   });
-  await assert.rejects(failing.ask('Q'), (error) => error instanceof RagServiceError && error.code === 'INVALID_MODEL_RESPONSE' && !error.message.includes('private'));
+  await assert.rejects(failing.ask('Q'), (error) => error instanceof RagServiceError && error.code === 'STRUCTURED_OUTPUT_FAILED' && !error.message.includes('private'));
 });
 
 test('synthetic knowledge base is embedded once and repeated questions make one query each', async () => {

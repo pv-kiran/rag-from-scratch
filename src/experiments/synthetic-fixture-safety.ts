@@ -12,10 +12,10 @@ export const SYNTHETIC_FIXTURE_FILES = [
 ] as const;
 
 export const SYNTHETIC_FIXTURE_SHA256: Readonly<Record<(typeof SYNTHETIC_FIXTURE_FILES)[number], string>> = {
-  "flex-layout.md": "4aed08d497d0e50cf8bb711378d692dc4c6f914b7efdaefa736d9f259e39b431",
-  "grid-layout.md": "6c09c2774d9d03f471595edadd684624458a32d735f0a1d0ea2a88c5236b21cf",
-  "responsive-layout.md": "8ab830ce0b3a8bfb37f91a094d4388df77dfefad02dfdbeb1c80baa6e99a4dd9",
-  "typography.md": "598118be6f13dccc2bf62a5beaeb802f2ed25bf6527054536f4a7d0faf71b888",
+  "flex-layout.md": "aab3294c3a25565ac4cf1a56ae1392f9b11a23ccde0aafc38a6dd8d35bfa442b",
+  "grid-layout.md": "bfff060a9f5c534490a60530b7fc0d802055740f3deab127dc8d28a45761a0ee",
+  "responsive-layout.md": "c708899688a72affd92b6c5ca8eaec7b45e5733b20629e043767ea89f0804da8",
+  "typography.md": "3f68845a353006697bc1e9ccb6f174eaff4205f8c99855f4f9afc069bbec965d",
 };
 
 export const APPROVED_LIVE_QUESTIONS = [

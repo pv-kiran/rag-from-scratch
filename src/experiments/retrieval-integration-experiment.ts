@@ -29,18 +29,18 @@ export interface ApprovedChunkVector {
 
 /** SHA-256 values pin exact heading-chunk text from the original synthetic fixtures. */
 export const APPROVED_CHUNK_VECTORS: readonly ApprovedChunkVector[] = [
-  { source: "flex-layout.md", heading: "Creating a flex row", chunkIndex: 0, partIndex: 0, sha256: "8bcab1a7dcb472f7d0a72cfc44b528d8da6480cb848574e1b31f04ac4e57971a", vector: [0.83, 0.10, 0.54, 0] },
-  { source: "flex-layout.md", heading: "Distributing available space", chunkIndex: 1, partIndex: 0, sha256: "0161cd3c3981a5fe6ed77f358581d279ff778f99e2dda5f4031949482057f3b9", vector: [0.79, 0, 0.20, 0.58] },
-  { source: "flex-layout.md", heading: "Allowing items to wrap", chunkIndex: 2, partIndex: 0, sha256: "866ce7dc09d94412151eac3512eea5accbbdae34434aeaf334381fb42bf2974c", vector: [0.81, 0.05, 0.58, 0.05] },
-  { source: "grid-layout.md", heading: "Defining a grid container", chunkIndex: 0, partIndex: 0, sha256: "35a73e07fca64a355525226967b13663f15ff35668fb18b2c9abb426963ee848", vector: [0.98, 0.20, 0, 0] },
-  { source: "grid-layout.md", heading: "Choosing track sizes", chunkIndex: 1, partIndex: 0, sha256: "630759594f9e935ab58aa4b8366493b9184ba44bcc8e89e8c9094f300b826db7", vector: [0.97, 0.24, 0, 0] },
-  { source: "grid-layout.md", heading: "Placing items across tracks", chunkIndex: 2, partIndex: 0, sha256: "b02a095e863b44425dc20b7be66ac53f470d83e130e59fa306fc558f75d99d95", vector: [0.95, 0.31, 0.01, 0] },
-  { source: "responsive-layout.md", heading: "Starting with a narrow viewport", chunkIndex: 0, partIndex: 0, sha256: "6b1e2fcb1f30c7826bee8715b89d8b1d7e03a1b579cb29ee8e66afce6fc762ef", vector: [0.86, 0, 0.51, 0] },
-  { source: "responsive-layout.md", heading: "Choosing breakpoint conditions", chunkIndex: 1, partIndex: 0, sha256: "a4fb6c5e6e98b3361e1827cb55f5ec6811fb6e90e34a332c6b0a81d5ff03f34c", vector: [0.84, 0, 0.52, 0.04] },
-  { source: "responsive-layout.md", heading: "Adapting columns at larger widths", chunkIndex: 2, partIndex: 0, sha256: "909da3f8d01dbb9f8ef2bafe4aadb4822bdf2392addf4211999e3a416970186a", vector: [0.78, 0, 0.16, 0.62] },
-  { source: "typography.md", heading: "Establishing a type scale", chunkIndex: 0, partIndex: 0, sha256: "5e9f97c2a1610cbd64a4919d1f2948340506dd5bea34082c9f4b54a49c5293f1", vector: [0.25, 0, 0, 0.97] },
-  { source: "typography.md", heading: "Setting readable line length", chunkIndex: 1, partIndex: 0, sha256: "1ab902c135aeab92bf1aa2410845db570fb76014132eb7d88e31ea0e9323ab1b", vector: [0.20, 0.10, 0, 0.96] },
-  { source: "typography.md", heading: "Adjusting text for small screens", chunkIndex: 2, partIndex: 0, sha256: "3ffdf7bb606e6e91d1679f02921080fe6c6587df4ac555cb6bf1dcd59cfb1c10", vector: [0.35, 0.10, 0.70, 0.15] },
+  { source: "flex-layout.md", heading: "Creating a flex row", chunkIndex: 0, partIndex: 0, sha256: "f773112ca37ea87c847045d9650d399c804fd4c6d0ed2f5011b66fc170e8ebdf", vector: [0.83, 0.10, 0.54, 0] },
+  { source: "flex-layout.md", heading: "Distributing available space", chunkIndex: 1, partIndex: 0, sha256: "96b0073e3da85a7e5e3427625407cc452be5b08224b49064d31235762d37bb00", vector: [0.79, 0, 0.20, 0.58] },
+  { source: "flex-layout.md", heading: "Allowing items to wrap", chunkIndex: 2, partIndex: 0, sha256: "6569cd1443a3bb899aa5666fc3c51a12aea0dc048700595f3c235350e0c773c3", vector: [0.81, 0.05, 0.58, 0.05] },
+  { source: "grid-layout.md", heading: "Defining a grid container", chunkIndex: 0, partIndex: 0, sha256: "70186d321cf64faffe1ba0f1c977748edc163190250c52441d17005d81b10b8c", vector: [0.98, 0.20, 0, 0] },
+  { source: "grid-layout.md", heading: "Choosing track sizes", chunkIndex: 1, partIndex: 0, sha256: "0acb33fe57a9e2c6df954aeb6bf75d99f3e7094e0de729a435d18f4efda491ef", vector: [0.97, 0.24, 0, 0] },
+  { source: "grid-layout.md", heading: "Placing items across tracks", chunkIndex: 2, partIndex: 0, sha256: "dd7a4f24cf9c8b5a67887886a9bd5b993aa7ec65763d2b0aa2717714e3b2a5b2", vector: [0.95, 0.31, 0.01, 0] },
+  { source: "responsive-layout.md", heading: "Starting with a narrow viewport", chunkIndex: 0, partIndex: 0, sha256: "e69bb9a66cf2b8ada268bc00bdf63917ebd4fe6dc2309331a88397e70624244a", vector: [0.86, 0, 0.51, 0] },
+  { source: "responsive-layout.md", heading: "Choosing breakpoint conditions", chunkIndex: 1, partIndex: 0, sha256: "5bfd75679f8523a7c945fac552d8b747a18b3f732185be5f8c2e423ae84cfe77", vector: [0.84, 0, 0.52, 0.04] },
+  { source: "responsive-layout.md", heading: "Adapting columns at larger widths", chunkIndex: 2, partIndex: 0, sha256: "a6163aa4d76414eed72a5d5eea7851bf6002dcb92d9fe5549f0d82055ddf9eb8", vector: [0.78, 0, 0.16, 0.62] },
+  { source: "typography.md", heading: "Establishing a type scale", chunkIndex: 0, partIndex: 0, sha256: "4ca3324f506b7f6cdfb5f989d119edbb4957541c609e005efd06606e43e1832b", vector: [0.25, 0, 0, 0.97] },
+  { source: "typography.md", heading: "Setting readable line length", chunkIndex: 1, partIndex: 0, sha256: "289746926fdcded34c7518801280793a472188d5a1989042f20aeafe9ceea6d1", vector: [0.20, 0.10, 0, 0.96] },
+  { source: "typography.md", heading: "Adjusting text for small screens", chunkIndex: 2, partIndex: 0, sha256: "92c48dc06dfd9d2008c86f3922eef73830eeb1f05d0cba2f8f93525ec7d1ba21", vector: [0.35, 0.10, 0.70, 0.15] },
 ];
 
 export interface IntegrationDocumentProvider {

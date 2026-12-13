@@ -9,7 +9,6 @@ import { RAG_CHAT_PROMPT } from '../dist/experiments/context-formatting-experime
 import { DeterministicChatModel } from '../dist/experiments/chat-model-experiment.js';
 
 let resultPromise;
-const EXPECTED_SIMILARITY_CONTEXT = `[Source S1]\nFile: "grid-layout.md"\nSection: ["Defining a grid container"]\n\n## Defining a grid container\n\nA grid container divides its available space into rows and columns. Use it when a page needs two-dimensional placement, such as a dashboard with a navigation rail beside a content panel.\n\n\n\n---\n\n[Source S2]\nFile: "grid-layout.md"\nSection: ["Choosing track sizes"]\n\n## Choosing track sizes\n\nGrid tracks can use fixed lengths, flexible fractions, or minimum and maximum bounds. Flexible tracks share the space left after fixed tracks have been allocated.\n\n\n\n---\n\n[Source S3]\nFile: "grid-layout.md"\nSection: ["Placing items across tracks"]\n\n## Placing items across tracks\n\nAn item can occupy one cell or span several rows and columns. Explicit placement is useful for a feature panel that needs more width than the surrounding cards.\n`;
 function result() {
   resultPromise ??= runOfflineRagExperiment();
   return resultPromise;
@@ -34,23 +33,29 @@ test('similarity and MMR sequential and LCEL RAG execution return identical comp
     assert.deepEqual(comparison.messages[0].map((message) => message.type), ['system', 'human']);
     assert.equal(comparison.messages[0][0].content, 'You are a documentation assistant. Answer using only the supplied context. If the answer is not available in the context, say that you could not find it in the documentation.');
     if (name === 'similarity') {
-      assert.equal(comparison.messages[0][1].content, `Context:\n${EXPECTED_SIMILARITY_CONTEXT}\n\nQuestion:\nHow do I create a responsive grid layout with appropriate spacing?`);
+      assert.ok(comparison.messages[0][1].content.startsWith('Context:\n[Source S1]\nFile: "grid-layout.md"'));
+      assert.ok(comparison.messages[0][1].content.includes('grid-template-columns: repeat(3, minmax(0, 1fr));'));
+      assert.ok(comparison.messages[0][1].content.includes('Tailwind CSS use `grid-cols-3`.'));
+      assert.ok(comparison.messages[0][1].content.includes('\n\n---\n\n[Source S2]'));
+      assert.ok(comparison.messages[0][1].content.includes('\n\n---\n\n[Source S3]'));
     } else {
       assert.ok(comparison.messages[0][1].content.startsWith('Context:\n[Source S1]'));
       assert.ok(comparison.messages[0][1].content.endsWith('\n\nQuestion:\nHow do I create a responsive grid layout with appropriate spacing?'));
     }
-    assert.equal(comparison.contextChars, name === 'similarity' ? 836 : 890);
+    assert.equal(comparison.contextChars, name === 'similarity' ? 2718 : 2699);
+    assert.ok(comparison.messages[0][1].content.includes('```html'));
+    assert.ok(comparison.messages[0][1].content.includes('```css'));
   }
 });
 
 test('constrained context, empty retrieval, positive exclusion, and zero budget are preserved in results', async () => {
   const value = await result();
   assert.deepEqual(value.budgets.constrained, {
-    contextChars: 559,
+    contextChars: 1816,
     included: 2,
     excluded: 1,
-    remaining: 41,
-    firstExcludedBlockChars: 270,
+    remaining: 84,
+    firstExcludedBlockChars: 895,
   });
   assert.deepEqual(value.emptyContexts.emptyRetrieval, {
     question: 'How do I create a responsive grid layout with appropriate spacing?',

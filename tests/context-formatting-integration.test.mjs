@@ -13,8 +13,6 @@ const EXPECTED_MMR_IDS = [
   "responsive-layout.md#Starting with a narrow viewport:0:0",
   "responsive-layout.md#Adapting columns at larger widths:2:0",
 ];
-const EXPECTED_FIRST_BLOCK = `[Source S1]\nFile: "grid-layout.md"\nSection: ["Defining a grid container"]\n\n## Defining a grid container\n\nA grid container divides its available space into rows and columns. Use it when a page needs two-dimensional placement, such as a dashboard with a navigation rail beside a content panel.\n\n`;
-const EXPECTED_SECOND_BLOCK = `[Source S2]\nFile: "grid-layout.md"\nSection: ["Choosing track sizes"]\n\n## Choosing track sizes\n\nGrid tracks can use fixed lengths, flexible fractions, or minimum and maximum bounds. Flexible tracks share the space left after fixed tracks have been allocated.\n\n`;
 const SEPARATOR = "\n\n---\n\n";
 
 test("offline retrieval-to-context integration preserves similarity and MMR order under the approved budget", async () => {
@@ -31,15 +29,19 @@ test("offline retrieval-to-context integration preserves similarity and MMR orde
   assert.deepEqual(integration.similarityOrder, EXPECTED_SIMILARITY_IDS);
   assert.deepEqual(integration.mmrOrder, EXPECTED_MMR_IDS);
   assert.deepEqual(integration.constrainedSourceIds, ["S1", "S2"]);
-  assert.equal(integration.constrainedContext, EXPECTED_FIRST_BLOCK + SEPARATOR + EXPECTED_SECOND_BLOCK);
-  assert.equal(integration.constrainedStats.contextChars, 559);
-  assert.equal(integration.constrainedStats.maxContextChars, 600);
-  assert.equal(integration.constrainedStats.remainingContextChars, 41);
+  assert.equal(integration.constrainedStats.contextChars, 1816);
+  assert.equal(integration.constrainedStats.maxContextChars, 1900);
+  assert.equal(integration.constrainedStats.remainingContextChars, 84);
   assert.equal(integration.constrainedStats.includedDocuments, 2);
   assert.equal(integration.constrainedStats.excludedDocuments, 1);
   assert.equal(integration.constrainedStats.exclusions[0].reason, "block-does-not-fit");
-  assert.equal(integration.constrainedStats.exclusions[0].formattedBlockChars, 270);
-  assert.equal(integration.allSimilarityBlocksLength, 836);
+  assert.equal(integration.constrainedStats.exclusions[0].formattedBlockChars, 895);
+  assert.equal(integration.allSimilarityBlocksLength, 2718);
+  assert.ok(integration.constrainedContext.startsWith('[Source S1]\nFile: "grid-layout.md"\nSection: ["Defining a grid container"]'));
+  assert.ok(integration.constrainedContext.includes('grid-template-columns: repeat(3, minmax(0, 1fr));'));
+  assert.ok(integration.constrainedContext.includes('Tailwind CSS use `grid-cols-3`.'));
+  assert.equal(integration.constrainedContext.split(SEPARATOR).length, 2);
+  assert.equal(integration.constrainedContext.includes('An item can occupy one cell or span several rows and columns.'), false);
   assert.deepEqual(integration.similaritySources.map(({ id, source, headingPath, chunkIndex, partIndex, partCount, retrievalPosition }) => ({
     id, source, headingPath, chunkIndex, partIndex, partCount, retrievalPosition,
   })), [
